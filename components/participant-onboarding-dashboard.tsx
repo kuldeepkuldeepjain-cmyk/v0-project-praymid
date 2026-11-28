@@ -36,6 +36,7 @@ import { Separator } from "@/components/ui/separator"
 import { DashboardFundingPreview } from "@/components/dashboard-funding-preview"
 import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
 import { ParticipantDashboardHero } from "@/components/participant-dashboard-hero"
+import { ParticipantAndroidDownload } from "@/components/participant-android-download"
 
 interface ParticipantOnboardingDashboardProps {
   displayName: string
@@ -162,6 +163,7 @@ export function ParticipantOnboardingDashboard({
         </Card>
       </div>
 
+      <ParticipantAndroidDownload />
       {accountType === "Standard" && accountStatus === "Active" && (
         <DashboardFundingPreview balance={accountBalance} visible={balancesVisible} />
       )}
