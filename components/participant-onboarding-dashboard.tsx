@@ -36,6 +36,7 @@ import { Separator } from "@/components/ui/separator"
 import { DashboardFundingPreview } from "@/components/dashboard-funding-preview"
 import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
 import { ParticipantDashboardHero } from "@/components/participant-dashboard-hero"
+import { ParticipantTradingInvitation } from "@/components/participant-trading-invitation"
 import { ParticipantAndroidDownload } from "@/components/participant-android-download"
 
 interface ParticipantOnboardingDashboardProps {
@@ -163,6 +164,7 @@ export function ParticipantOnboardingDashboard({
         </Card>
       </div>
 
+      <ParticipantTradingInvitation onExploreTerminal={onExploreTerminal} />
       <ParticipantAndroidDownload />
       {accountType === "Standard" && accountStatus === "Active" && (
         <DashboardFundingPreview balance={accountBalance} visible={balancesVisible} />

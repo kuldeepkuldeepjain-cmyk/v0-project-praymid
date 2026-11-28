@@ -15,7 +15,7 @@ type MarketResponse = {
 const INSTRUMENTS = ["EUR/USD", "GBP/USD", "USD/JPY", "BTC/USD", "ETH/USD", "XAU/USD", "USD/CHF", "AUD/USD"] as const
 const LIVE_SOURCES = new Set(["tiingo", "twelve-data", "yahoo", "gold-api"])
 
-async function fetchMarketRates(url: string): Promise<MarketResponse> {
+export async function fetchMarketRates(url: string): Promise<MarketResponse> {
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) })
   if (!response.ok) throw new Error("Market rates unavailable")
   const data: MarketResponse = await response.json()
