@@ -1,3 +1,3 @@
 {
-  "crons": [{ "path": "/api/cron/challenge-close", "schedule": "* * * * *" }]
+  "crons": [{ "path": "/api/cron/challenge-close", "schedule": "0 0 * * *" }]
 }
