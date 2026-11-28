@@ -31,8 +31,10 @@ import { getAccountBreach } from "@/lib/account-breach"
 import { ParticipantOnboardingDashboard } from "@/components/participant-onboarding-dashboard"
 import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
 import { ParticipantDashboardHero } from "@/components/participant-dashboard-hero"
+import { ParticipantAndroidDownload } from "@/components/participant-android-download"
 import { DashboardChallengeOffer } from "@/components/dashboard-challenge-offer"
 import { ParticipantMarketTicker } from "@/components/participant-market-ticker"
+import { ParticipantTradingInvitation } from "@/components/participant-trading-invitation"
 import { ParticipantPinSetup } from "@/components/participant-pin-setup"
 import { ChallengeStatusCard } from "@/components/challenge-status-card"
 import { ChallengeFundedUpgradeStrip } from "@/components/challenge-funded-upgrade-strip"
@@ -2050,7 +2052,9 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
             ) : (
               <section className="participant-home-workspace mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 font-sans md:px-7 md:py-8" aria-label="Challenge workspace">
                 <ParticipantDashboardHero displayName={displayName} isChallenge onExploreTerminal={openTradingTerminal} />
-  <ParticipantSessionAtlas />
+                <ParticipantTradingInvitation onExploreTerminal={openTradingTerminal} />
+                <ParticipantAndroidDownload />
+                <ParticipantSessionAtlas />
                 <ChallengeFundedUpgradeStrip onChoosePlan={(fee) => {
                   setTopUpIsFundedAccount(true)
                   setIsInitialFundedTopUp(true)
