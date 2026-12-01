@@ -65,6 +65,11 @@ export function getFundedSingleTradeLossLimit(baseAmount: number): number {
   return Math.max(0, baseAmount * (FUNDED_SINGLE_TRADE_DRAWDOWN_PERCENT / 100))
 }
 
+export function isFundedSingleTradeLossReached(baseAmount: number, positionPnl: number): boolean {
+  return Number.isFinite(baseAmount) && baseAmount > 0 && Number.isFinite(positionPnl)
+    && positionPnl <= -getFundedSingleTradeLossLimit(baseAmount)
+}
+
 export function getFundedTradeRiskAmount(
   pair: string,
   lotSize: number,

@@ -7,6 +7,7 @@ import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPri
 import {
   getFundedBaseAmount,
   isFundedDrawdownBreached,
+  isFundedSingleTradeLossReached,
 } from "@/lib/funded-account"
 import { enforceRateLimit, getActiveRestriction, getSecurityContext, inspectTradeRisk, recordSecurityEvent, recordTradeRiskFlags, updateParticipantSecurityProfile } from "@/lib/security"
 
@@ -834,7 +835,7 @@ export async function PATCH(req: NextRequest) {
         const existingTrade = await client.query(
           `SELECT participant_id, participant_email, pair, direction, lot_size, leverage,
                   open_price, margin, swap, open_timestamp, close_price, close_time, close_duration,
-                  final_pnl, final_pips, final_swap, status
+                  final_pnl, final_pips, final_swap, close_reason, status
            FROM forex_trades
            WHERE id = $1 AND LOWER(participant_email) = LOWER($2)
            FOR UPDATE`,
@@ -851,6 +852,7 @@ export async function PATCH(req: NextRequest) {
           return NextResponse.json({
             success: true,
             alreadyClosed: true,
+            closeReason: currentTrade.close_reason,
             newBalance: Number(balanceResult.rows[0]?.account_balance) || 0,
             closePrice: Number(currentTrade.close_price),
             finalPnl: Number(currentTrade.final_pnl),
@@ -884,6 +886,14 @@ export async function PATCH(req: NextRequest) {
         if (!Number.isFinite(calculation.pnl)) throw Object.assign(new Error("A current currency conversion quote is unavailable."), { status: 503 })
         const actualPnl = calculation.pnl
         const actualPips = calculation.pips
+        const fundedRule = accountRuleResult.rows[0]
+        const fundedBase = Number(fundedRule?.funded_initial_balance)
+          || getFundedBaseAmount(Number(fundedRule?.account_balance) + Number(currentTrade.margin), fundedRule?.funded_amount)
+        const lossLimitReached = isFundedAccount && isFundedSingleTradeLossReached(fundedBase, actualPnl)
+        if (closeReason === "trade_loss_limit" && !lossLimitReached) {
+          throw Object.assign(new Error("This trade has not reached the 1% loss limit at the current market price."), { status: 409 })
+        }
+        const verifiedCloseReason = lossLimitReached ? "trade_loss_limit" : closeReason
         const actualMargin = Number(currentTrade.margin)
         const serverCloseTime = new Date().toISOString()
         const serverCloseDuration = formatTradeDuration(currentTrade.open_timestamp)
@@ -894,7 +904,7 @@ export async function PATCH(req: NextRequest) {
                  final_pnl = $4, final_pips = $5, final_swap = $6, close_reason = $7,
                  lot_size = $8, margin = $9, updated_at = NOW()
            WHERE id = $10 AND status = 'open'`,
-          [actualClosePrice, serverCloseTime, serverCloseDuration, actualPnl, actualPips, actualSwap, closeReason, currentTrade.lot_size, actualMargin, id],
+          [actualClosePrice, serverCloseTime, serverCloseDuration, actualPnl, actualPips, actualSwap, verifiedCloseReason, currentTrade.lot_size, actualMargin, id],
         )
         if (result.rowCount !== 1) throw new Error("Trade close could not be saved")
 
@@ -1040,6 +1050,7 @@ export async function PATCH(req: NextRequest) {
           finalPnl: actualPnl,
           finalPips: actualPips,
           finalSwap: actualSwap,
+          closeReason: verifiedCloseReason,
           closePrice: actualClosePrice,
           closeTime: serverCloseTime,
           closeDuration: serverCloseDuration,
