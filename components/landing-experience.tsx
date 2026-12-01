@@ -72,7 +72,7 @@ const faqs = [
   {
     question: "How does a funded trading challenge work?",
     answer:
-      "Choose a plan, review its fee and published rules, and track trading against the profit target, daily loss limit, maximum drawdown, and minimum trading days. Passing may qualify you for funded-account review; funding, profits, and payouts are not guaranteed.",
+      "Choose a plan, review its fee and published rules, and track trading against the profit target, daily loss limit, maximum drawdown, and minimum trading days. Passing automatically activates a Funded account at the same plan size with fresh starting equity; profits and payouts are not guaranteed.",
   },
   {
     question: "What are the challenge rules?",

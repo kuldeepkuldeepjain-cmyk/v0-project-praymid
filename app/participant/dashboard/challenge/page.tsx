@@ -195,7 +195,7 @@ function ChallengeContent() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d6b66b]">EliteFund Challenge</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Evaluation dashboard</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">A simulated trading evaluation with server-checked entries, verified market pricing, and clear risk thresholds. Virtual capital is not withdrawable; passing sends your results for review, not an automatic cash reward.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">A simulated trading evaluation with server-checked entries, verified market pricing, and clear risk thresholds. Passing automatically activates a Funded account at the same plan size with fresh starting equity; Challenge capital itself is not withdrawable.</p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1.5 text-xs font-semibold text-amber-100">
             <ShieldCheck className="size-4" /> {displayStatus}
@@ -204,12 +204,12 @@ function ChallengeContent() {
 
         {participant?.account_type === "challenge" && (
           <section aria-labelledby="challenge-journey-heading" className="rounded-2xl border border-[color:var(--terminal-graphite-border)] bg-[color:var(--terminal-graphite-surface)] p-5 text-[color:var(--terminal-graphite-text)] sm:p-6">
-            <div className="flex flex-col gap-1"><p className="text-xs font-bold uppercase tracking-widest text-[color:var(--brand-primary)]">Your path</p><h2 id="challenge-journey-heading" className="text-xl font-semibold">From evaluation to review</h2></div>
+            <div className="flex flex-col gap-1"><p className="text-xs font-bold uppercase tracking-widest text-[color:var(--brand-primary)]">Your path</p><h2 id="challenge-journey-heading" className="text-xl font-semibold">From evaluation to Funded</h2></div>
             <ol className="mt-5 grid gap-3 sm:grid-cols-3">
               {[
                 { title: "Choose & activate", detail: "Select a plan and submit its separate fee. Trading starts after payment approval.", done: ["active", "passed", "failed"].includes(status) },
                 { title: "Meet the rules", detail: "Reach your target over the required trading days without breaching the loss limits.", done: status === "passed" },
-                { title: "Result review", detail: "Passing makes your evaluation eligible for next-stage review, not an automatic payout.", done: false },
+                { title: "Funded activation", detail: `Passing automatically starts a ${plan.name.replace("Challenge", "Funded")} account with ${CURRENCY.format(plan.startingBalance)} fresh equity.`, done: status === "passed" },
               ].map((step, index) => (
                 <li key={step.title} className="flex gap-3 rounded-xl border border-[color:var(--terminal-graphite-border)] bg-[color:var(--terminal-graphite-surface-2)] p-4">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--brand-primary)] font-mono text-xs font-bold text-[color:var(--brand-primary)]" aria-label={`Step ${index + 1}${step.done ? ", complete" : ""}`}>{step.done ? <Check className="size-4" aria-hidden="true" /> : index + 1}</span>
@@ -223,7 +223,7 @@ function ChallengeContent() {
         {breach && <AccountBreachNotice account={participant} />}
         {breach && recoveryAvailability?.recoveryPending && <p role="status" className="text-sm leading-6">Your replacement payment is under review. Do not send another payment. Your balance remains $0.00 until approval.</p>}
 
-        {participant?.account_type !== "challenge" && !breach ? (
+        {participant?.account_type !== "challenge" && status !== "passed" && !breach ? (
           <Card className="border-slate-700 bg-[#181b1f] text-slate-100">
             <CardHeader>
               <CardTitle className="text-white">Switch to a Challenge account</CardTitle>
@@ -464,7 +464,7 @@ function ChallengeContent() {
           <Card className="border-emerald-500/30 bg-[#181b1f] text-slate-100">
             <CardHeader><CardTitle className="text-white">Evaluation passed</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm leading-6 text-slate-400">
-              <p>Your equity target and minimum trading-day requirements are complete. Evaluation capital remains virtual and cannot be withdrawn. {plan.key === "challenge_5k" ? "Your result is ready for funding review; this tier has no cash reward." : "You can submit a separate, one-time reward claim based on 50% of recorded positive simulated profit. This requires manual approval."}</p>
+              <p>Your equity target and minimum trading-day requirements are complete. Your {plan.name.replace("Challenge", "Funded")} account now has {CURRENCY.format(plan.startingBalance)} in fresh starting equity. Evaluation profits did not carry over. {plan.key === "challenge_5k" ? "This tier has no separate cash reward." : "You can also submit a one-time reward claim based on 50% of recorded positive simulated profit, subject to manual approval."}</p>
               {participant.challenge_passed_at && <p>Passed on {new Date(participant.challenge_passed_at).toLocaleString()}.</p>}
             </CardContent>
           </Card>

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import useSWR from "swr"
 import { ArrowUpRight, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -16,7 +16,8 @@ async function fetchChallengeSummary(url: string) {
   return data
 }
 
-export function ChallengeStatusCard({ onStatusChange }: { onStatusChange?: (status: string, balance: number) => void }) {
+export function ChallengeStatusCard({ onStatusChange, onFundedActivation }: { onStatusChange?: (status: string, balance: number) => void; onFundedActivation?: () => void }) {
+  const activatedRef = useRef(false)
   const { data } = useSWR("/api/participant/challenge", fetchChallengeSummary, {
     refreshInterval: 20_000,
     revalidateOnFocus: true,
@@ -29,6 +30,12 @@ export function ChallengeStatusCard({ onStatusChange }: { onStatusChange?: (stat
   useEffect(() => {
     if (participant?.account_type === "challenge") onStatusChange?.(status, Number(participant.account_balance) || 0)
   }, [onStatusChange, participant?.account_type, participant?.account_balance, status])
+  useEffect(() => {
+    if (participant?.account_type === "funded" && status === "passed" && !activatedRef.current) {
+      activatedRef.current = true
+      onFundedActivation?.()
+    }
+  }, [onFundedActivation, participant?.account_type, status])
   if (!participant || participant.account_type !== "challenge") return null
   const metrics = data?.metrics
   const progress = Math.max(0, Math.min(100, Number(metrics?.progressPercent) || 0))
@@ -68,7 +75,7 @@ export function ChallengeStatusCard({ onStatusChange }: { onStatusChange?: (stat
                   : status === "payment_rejected"
                     ? "Your payment needs attention. Review the note and resubmit from the Challenge dashboard."
                     : status === "passed"
-                      ? "Evaluation passed. Your account is ready for the next-stage review."
+                      ? "Evaluation passed. Your Funded account is active with fresh starting equity."
                       : status === "failed"
                         ? "Your evaluation balance is $0.00. Choose a plan and submit a new fee to start again after approval."
                         : "Choose a plan, submit the Challenge fee, and start your evaluation."}
