@@ -1808,7 +1808,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
 
   return (
     <div className="page-fade-enter w-full overflow-x-hidden min-h-screen min-h-dvh">
-      {isChallengeAccount && <ChallengeStatusCard onStatusChange={syncChallengeStatus} />}
+      {isChallengeAccount && <ChallengeStatusCard onStatusChange={syncChallengeStatus} onFundedActivation={() => { if (participantData.email) void refreshParticipantData(participantData.email) }} />}
       {isFundedAccount && fundedDrawdownSnapshot && (
         <div
           className="mx-3 mt-3 hidden rounded-2xl border p-3.5 text-xs text-slate-200 shadow-lg shadow-black/20 sm:mx-4 sm:mt-4 sm:p-4 md:block"

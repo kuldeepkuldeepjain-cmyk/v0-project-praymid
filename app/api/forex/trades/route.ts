@@ -3,7 +3,7 @@ import { getPool } from "@/lib/db"
 import { PAIRS_CONFIG } from "@/lib/forex-instruments"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
-import { failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
+import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
   getFundedBaseAmount,
   isFundedDrawdownBreached,
@@ -623,12 +623,6 @@ export async function POST(req: NextRequest) {
             if (challengeStatus === "failed") {
               await failChallengeAccount(client, { id: participant.id, email: participant_email })
               balanceAfter = 0
-            } else if (challengeStatus === "passed") {
-              await client.query(
-                `UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW()
-                 WHERE LOWER(participant_email) = LOWER($1) AND status = 'pending'`,
-                [participant_email],
-              )
             }
           } else {
             await client.query("UPDATE participants SET account_balance = $1, updated_at = NOW() WHERE id = $2", [balanceAfter, participant.id])
@@ -638,6 +632,9 @@ export async function POST(req: NextRequest) {
              VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')`,
             [participant.id, participant_email, settlement < 0 ? "forex_pnl_loss" : "forex_pnl_profit", Math.abs(settlement), `Partial trade close settlement — ${trade.id}`, balanceBefore, balanceAfter],
           )
+          if (challengeStatus === "passed" && plan) {
+            balanceAfter = await activateFundedChallenge(client, { ...participant, email: participant_email })
+          }
           await client.query("COMMIT")
           return NextResponse.json({
             success: true,
@@ -992,12 +989,6 @@ export async function PATCH(req: NextRequest) {
             if (challengeStatus === "failed") {
               await failChallengeAccount(client, { id: participant.id, email: participant_email })
               balanceAfter = 0
-            } else if (challengeStatus === "passed") {
-              await client.query(
-                `UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW()
-                 WHERE LOWER(participant_email) = LOWER($1) AND status = 'pending'`,
-                [participant_email],
-              )
             }
           } else {
             await client.query("UPDATE participants SET account_balance = $1, updated_at = NOW() WHERE id = $2", [balanceAfter, participant.id])
@@ -1038,6 +1029,9 @@ export async function PATCH(req: NextRequest) {
            VALUES ($1, $2, $3, $4, $5, $6, $7, 'completed')`,
           [participant.id, participant_email, settlement < 0 ? "forex_pnl_loss" : "forex_pnl_profit", Math.abs(settlement), `Trade close settlement — ${id}`, balanceBefore, balanceAfter],
         )
+        if (challengeStatus === "passed" && isChallengeAccount) {
+          balanceAfter = await activateFundedChallenge(client, { ...participant, email: participant_email })
+        }
         await client.query("COMMIT")
         return NextResponse.json({
           success: true,

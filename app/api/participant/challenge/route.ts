@@ -3,7 +3,7 @@ import { getPool, withTransaction } from "@/lib/db"
 import { getAccountBreach } from "@/lib/account-breach"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { DEFAULT_CHALLENGE_PLANS, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
-import { failChallengeAccount, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
+import { activateFundedChallenge, failChallengeAccount, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 
 import { refreshChallengeDays, challengeDeadlineReached, isPriorSession } from '@/lib/challenge-days-server'
 
@@ -48,6 +48,17 @@ export async function GET(request: NextRequest) {
         return summary
       }
       if (!plan || !["active", "passed"].includes(currentStatus)) return summary
+      if (currentStatus === "passed") {
+        const { rowCount } = await client.query(
+          `SELECT 1 FROM forex_trades WHERE (participant_id = $1 OR LOWER(participant_email) = LOWER($2)) AND status = 'open' LIMIT 1`,
+          [participant.id, participant.email],
+        )
+        if (!rowCount && participant.challenge_passed_equity != null) {
+          const fundedBalance = await activateFundedChallenge(client, participant)
+          Object.assign(participant, { account_type: "funded", account_balance: fundedBalance, funded_amount: fundedBalance, funded_initial_balance: fundedBalance })
+          return summary
+        }
+      }
 
       const progress = currentStatus === 'active'
         ? await refreshChallengeDays(client, participant.id, plan.startingBalance, plan.dailyProfitCreditPercent)
@@ -94,12 +105,8 @@ export async function GET(request: NextRequest) {
                challenge_peak_equity = GREATEST(challenge_peak_equity, $1), updated_at = NOW() WHERE id = $2`,
             [equity, participant.id],
           )
-          await client.query(
-            `UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW()
-             WHERE LOWER(participant_email) = LOWER($1) AND status = 'pending'`,
-            [participant.email],
-          )
-          participant.challenge_passed_equity = equity
+          const fundedBalance = await activateFundedChallenge(client, participant)
+          Object.assign(participant, { account_type: "funded", account_balance: fundedBalance, funded_amount: fundedBalance, funded_initial_balance: fundedBalance, challenge_passed_equity: equity, challenge_passed_at: new Date().toISOString() })
           return { ...summary, currentStatus: "passed", snapshot }
         }
       }
@@ -125,7 +132,7 @@ export async function GET(request: NextRequest) {
     if (!account) return NextResponse.json({ success: false, message: "Participant not found" }, { status: 404 })
     const { participant, plan, currentStatus, snapshot, metrics } = account
 
-    const recentTradesResult = participant.account_type === "challenge"
+    const recentTradesResult = participant.account_type === "challenge" || currentStatus === "passed"
       ? await db.query(
           `SELECT id, pair, direction, final_pnl, close_time
            FROM forex_trades
@@ -142,7 +149,7 @@ export async function GET(request: NextRequest) {
        ORDER BY created_at DESC LIMIT 1`,
       [participant.id],
     )
-    const rewardResult = participant.account_type === "challenge" && currentStatus === "passed"
+    const rewardResult = currentStatus === "passed" && ["challenge", "funded"].includes(participant.account_type)
       ? await db.query(
           `SELECT id, eligible_amount, status, payout_method, wallet_address, admin_note, transaction_hash, created_at, updated_at
            FROM challenge_reward_requests WHERE participant_id = $1 LIMIT 1`,

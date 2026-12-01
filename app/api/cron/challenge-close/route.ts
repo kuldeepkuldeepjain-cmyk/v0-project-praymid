@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPool, withTransaction } from '@/lib/db'
 import { calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from '@/lib/challenge-account'
-import { failChallengeAccount, getChallengeExecutionPrice, getLiveChallengeRates } from '@/lib/challenge-account-server'
+import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getLiveChallengeRates } from '@/lib/challenge-account-server'
 import { refreshChallengeDays, challengeDeadlineReached } from '@/lib/challenge-days-server'
 
 export const maxDuration = 60
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
           await client.query(`UPDATE participants SET account_balance = $2, challenge_peak_equity = GREATEST(challenge_peak_equity, $2),
             challenge_status = $3, challenge_passed_at = CASE WHEN $3 = 'passed' THEN NOW() ELSE challenge_passed_at END,
             challenge_passed_equity = CASE WHEN $3 = 'passed' THEN $2 ELSE challenge_passed_equity END, updated_at = NOW() WHERE id = $1`, [id, balance, snapshot.status])
-          if (snapshot.eligibleToPass) await client.query(`UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW() WHERE participant_id = $1 AND status = 'pending'`, [id])
+          if (snapshot.eligibleToPass) await activateFundedChallenge(client, account)
         }
       })
       settled++
@@ -74,8 +74,7 @@ export async function GET(request: NextRequest) {
         if (snapshot.eligibleToPass) {
           await client.query(`UPDATE participants SET challenge_status = 'passed', challenge_passed_at = NOW(),
             challenge_passed_equity = account_balance, updated_at = NOW() WHERE id = $1`, [id])
-          await client.query(`UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW()
-            WHERE participant_id = $1 AND status = 'pending'`, [id])
+          await activateFundedChallenge(client, account)
         } else if (snapshot.deadlineReached || snapshot.breached) {
           await failChallengeAccount(client, account, Number(account.account_balance))
         }

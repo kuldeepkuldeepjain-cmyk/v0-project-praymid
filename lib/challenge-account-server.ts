@@ -1,7 +1,7 @@
 import "server-only"
 
 import type { PoolClient } from "pg"
-import { calculateChallengePnl } from "@/lib/challenge-account"
+import { calculateChallengePnl, getChallengePlan } from "@/lib/challenge-account"
 import { getPool } from "@/lib/db"
 
 export async function isChallengeAccount(email: unknown) {
@@ -30,6 +30,36 @@ export async function failChallengeAccount(client: PoolClient, participant: { id
      WHERE LOWER(participant_email) = LOWER($1) AND status IN ('open', 'pending')`,
     [participant.email],
   )
+}
+
+export async function activateFundedChallenge(client: PoolClient, participant: { id: string; email: string; challenge_plan_key: string | null }) {
+  const plan = getChallengePlan(participant.challenge_plan_key)
+  if (!plan) throw new Error("Missing passing Challenge plan")
+
+  const updated = await client.query(
+    `UPDATE participants SET account_type = 'funded', account_balance = $2,
+       funded_amount = $2, funded_initial_balance = $2, funded_breach_status = 'clear',
+       funded_breach_at = NULL, funded_breach_balance = NULL, funded_breach_equity = NULL,
+       updated_at = NOW()
+     WHERE id = $1 AND account_type = 'challenge' AND challenge_status = 'passed'
+       AND challenge_passed_equity IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM forex_trades WHERE (participant_id = $1 OR LOWER(participant_email) = LOWER($3)) AND status = 'open')
+     RETURNING challenge_passed_equity`,
+    [participant.id, plan.startingBalance, participant.email],
+  )
+  if (updated.rowCount !== 1) throw new Error("Challenge cannot be activated as Funded")
+
+  await client.query(
+    `UPDATE forex_trades SET status = 'cancelled', close_reason = 'manual', updated_at = NOW()
+     WHERE (participant_id = $1 OR LOWER(participant_email) = LOWER($2)) AND status = 'pending'`,
+    [participant.id, participant.email],
+  )
+  await client.query(
+    `INSERT INTO transactions (participant_id, participant_email, type, amount, description, balance_before, balance_after, status)
+     VALUES ($1, $2, 'challenge_funded_activation', $3, $4, $5, $3, 'completed')`,
+    [participant.id, participant.email, plan.startingBalance, `${plan.name} passed — fresh funded equity`, Number(updated.rows[0].challenge_passed_equity)],
+  )
+  return plan.startingBalance
 }
 
 export interface ChallengeRate {

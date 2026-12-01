@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       )
       const participant = rows[0]
       const plan = getChallengePlan(participant?.challenge_plan_key)
-      if (!participant || participant.account_type !== "challenge" || participant.challenge_status !== "passed" || !plan || plan.key === "challenge_5k") {
+      if (!participant || !["challenge", "funded"].includes(participant.account_type) || participant.challenge_status !== "passed" || !plan || plan.key === "challenge_5k") {
         return { error: "This Challenge tier is not eligible for a cash reward.", status: 403 }
       }
       if (participant.account_frozen || participant.is_frozen || participant.status === "frozen") {

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       ),
       db.query(
         `SELECT id, email, challenge_passed_at FROM participants
-         WHERE account_type = 'challenge' AND challenge_plan_key = 'challenge_5k'
+         WHERE account_type = 'funded' AND challenge_plan_key = 'challenge_5k'
            AND challenge_status = 'passed' ORDER BY challenge_passed_at DESC LIMIT 100`,
       ),
     ])
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       const claim = claimResult.rows[0]
       if (!claim) return { error: "Claim not found.", status: 404 }
       const plan = getChallengePlan(claim.plan_key)
-      if (claim.account_type !== "challenge" || claim.challenge_status !== "passed" || claim.account_frozen || claim.is_frozen || claim.challenge_plan_key !== claim.plan_key ||
+      if (!["challenge", "funded"].includes(claim.account_type) || claim.challenge_status !== "passed" || claim.account_frozen || claim.is_frozen || claim.challenge_plan_key !== claim.plan_key ||
         claim.challenge_passed_equity == null || !plan || plan.key === "challenge_5k" ||
         Number(claim.passed_equity) !== Number(claim.challenge_passed_equity) ||
         Number(claim.eligible_amount) !== getChallengeRewardAmount(plan, Number(claim.challenge_passed_equity))) {

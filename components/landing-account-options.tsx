@@ -113,7 +113,7 @@ export function LandingAccountOptions() {
               Target: {challengeRules.profitTargetPercent}%. Daily loss limit: {challengeRules.dailyLossLimitPercent}%. Max drawdown: {challengeRules.maxDrawdownPercent}%. Minimum trading days: {challengeRules.minimumTradingDays}. Leverage: up to {challengeRules.leverage}:1.
             </p>
             <p className="elite-copy mt-3 text-sm">
-              Passing a Challenge may qualify you for funded-account review. Approval and funding are not guaranteed.
+              Passing a Challenge automatically activates a Funded account at the same plan size with fresh starting equity. Profits and payouts are not guaranteed.
             </p>
             <Link href="#programs" className="elite-inline-link mt-auto pt-4">
               Calculate Challenge rules <ArrowRight aria-hidden="true" />

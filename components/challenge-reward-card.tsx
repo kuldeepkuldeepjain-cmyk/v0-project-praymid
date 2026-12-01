@@ -61,14 +61,14 @@ export function ChallengeRewardCard({ plan, passedEquity, rewardRequest, recipie
   return (
     <Card className="border-[color:var(--terminal-graphite-border)] bg-[color:var(--terminal-graphite-surface)] text-[color:var(--terminal-graphite-text)]">
       <CardHeader>
-        <CardTitle>{fundingOnly ? "Funding review" : "Your Challenge reward"}</CardTitle>
+        <CardTitle>{fundingOnly ? "Your Funded account" : "Your Challenge reward"}</CardTitle>
         <CardDescription className="text-[color:var(--terminal-graphite-muted)]">
-          {fundingOnly ? "The $5,000 tier is eligible for manual funding review only, not a cash reward. Passing does not automatically create a funded account." : "A separate reward based on 50% of positive simulated profit at the recorded moment of passing. Virtual capital itself stays non-withdrawable."}
+          {fundingOnly ? "Passing the $5,000 Challenge automatically activates a $5,000 Funded account with fresh starting equity. This tier has no separate cash reward." : "A separate reward based on 50% of positive simulated profit at the recorded moment of passing. Virtual capital itself stays non-withdrawable."}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm leading-6">
         {fundingOnly ? (
-          <p className="text-[color:var(--terminal-graphite-muted)]">Your passing result is listed for admin funding review. No action or payment is required to request this review.</p>
+          <p className="text-[color:var(--terminal-graphite-muted)]">Your Funded account is ready to trade. No additional payment or funding review is required.</p>
         ) : rewardRequest ? (
           <div className="flex flex-col gap-2">
             <p><strong className="font-mono text-xl text-[color:var(--brand-primary)]">{money.format(Number(rewardRequest.eligible_amount))}</strong> <span className="text-[color:var(--terminal-graphite-muted)]">· {rewardRequest.status === "paid" ? "Paid" : rewardRequest.status === "approved" ? "Approved, awaiting manual transfer" : rewardRequest.status === "rejected" ? "Rejected" : "Pending review"}</span></p>
