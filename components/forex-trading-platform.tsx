@@ -27,6 +27,7 @@ import {
   getFundedBaseAmount,
   getFundedMinimumBalance,
   getFundedTradeRiskAmount,
+  isFundedSingleTradeLossReached,
 } from "@/lib/funded-account"
 import {
   PAIRS_CONFIG, TYPICAL_SPREADS, SWAP_RATES, FULL_NAMES, ASSET_ICON,
@@ -2200,10 +2201,13 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         }
       }
 
-      const { pnl, pipCount, returnOnMargin } = calcPnl(t, currentPrice, t.pair, isChallengeAccount ? pairs : undefined)
+      const { pnl, pipCount, returnOnMargin } = calcPnl(t, currentPrice, t.pair, isChallengeAccount || isFundedAccount ? pairs : undefined)
 
-      // SL check
-      if (effectiveSl !== null) {
+      const lossLimitReached = isFundedAccount && isFundedSingleTradeLossReached(fundedBaseAmount, pnl + t.swap)
+      if (lossLimitReached) {
+        toClose.push({ id: t.id, reason: "trade_loss_limit", price: currentPrice })
+      } else if (effectiveSl !== null) {
+        // SL check
         if ((t.direction === "BUY" && currentPrice <= effectiveSl) ||
             (t.direction === "SELL" && currentPrice >= effectiveSl)) {
           const reason = t.trailingStopPips ? "trailing_sl" : "sl"
@@ -2211,7 +2215,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         }
       }
       // TP check
-      if (t.tp !== null) {
+      if (!lossLimitReached && t.tp !== null) {
         if ((t.direction === "BUY" && currentPrice >= t.tp) ||
             (t.direction === "SELL" && currentPrice <= t.tp)) {
           toClose.push({ id: t.id, reason: "tp", price: t.tp })
@@ -2227,6 +2231,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         trailing_sl: "Trailing Stop",
         stop_out: "Stop Out",
         account_breach: "Account Breach",
+        trade_loss_limit: "Single-trade loss limit",
         manual: "Closed",
       }
 
@@ -2240,7 +2245,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         closingTradeIds.current.add(id)
 
         // --- Compute close values OUTSIDE any state updater ---
-        const { pnl: finalPnlRaw, pipCount: finalPips } = calcPnl(trade, price, trade.pair, isChallengeAccount ? pairs : undefined)
+        const { pnl: finalPnlRaw, pipCount: finalPips } = calcPnl(trade, price, trade.pair, isChallengeAccount || isFundedAccount ? pairs : undefined)
         const finalPnl = parseFloat((finalPnlRaw + trade.swap).toFixed(2))
         const closed: ClosedTrade = {
           ...trade, closePrice: price,
@@ -2268,9 +2273,19 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
             return
           }
 
+          const settled = saved as Record<string, unknown>
+          const confirmedClose: ClosedTrade = {
+            ...closed,
+            closePrice: typeof settled.closePrice === "number" ? settled.closePrice : closed.closePrice,
+            finalPnl: typeof settled.finalPnl === "number" ? settled.finalPnl : closed.finalPnl,
+            finalPips: typeof settled.finalPips === "number" ? settled.finalPips : closed.finalPips,
+            finalSwap: typeof settled.finalSwap === "number" ? settled.finalSwap : closed.finalSwap,
+            closeReason: typeof settled.closeReason === "string" ? settled.closeReason as ClosedTrade["closeReason"] : closed.closeReason,
+            closeTime: typeof settled.closeTime === "string" ? settled.closeTime : closed.closeTime,
+          }
           setClosedTrades(prev => {
-            if (prev.some(t => t.id === closed.id)) return prev
-            return [closed, ...prev]
+            if (prev.some(t => t.id === confirmedClose.id)) return prev
+            return [confirmedClose, ...prev]
           })
 
           // The close endpoint settles margin + P&L atomically with the trade.
@@ -3064,7 +3079,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const smartAlerts: SmartAlertItem[] = [
     { id: "drawdown", label: isFundedAccount ? "Maximum drawdown" : "Daily drawdown", description: `Drawdown has reached ${drawdownPercent.toFixed(2)}%.`, status: drawdownPercent >= drawdownLimitPercent ? "triggered" : drawdownPercent >= drawdownWarningPercent ? "warning" : "clear", value: `${drawdownPercent.toFixed(2)}%`, threshold: `Warn at ${drawdownWarningPercent.toFixed(2)}% · limit ${drawdownLimitPercent.toFixed(2)}%`, icon: AlertTriangle },
     { id: "lot-size", label: "High lot size", description: "Large position sizes can amplify losses before you have time to react.", status: currentLots > 5 ? "triggered" : currentLots > 1 ? "warning" : "clear", value: `${currentLots.toFixed(2)} lots`, threshold: "Warning above 1.00", icon: BarChart2 },
-    { id: "risk", label: "Single-trade risk", description: riskWarning ? "An open position has no stop loss. Consider adding one to manage risk." : "Review position sizing and stop-loss levels before placing trades.", status: riskWarning ? "warning" : "clear", value: selectedRiskPct > 0 ? `${selectedRiskPct.toFixed(2)}% risk` : "No stop loss", threshold: isFundedAccount ? "No per-trade cap" : "Review above 1.50%", icon: ShieldAlert },
+    { id: "risk", label: "Single-trade risk", description: riskWarning ? "An open position has no stop loss. Consider adding one to manage risk." : "Review position sizing and stop-loss levels before placing trades.", status: riskWarning ? "warning" : "clear", value: selectedRiskPct > 0 ? `${selectedRiskPct.toFixed(2)}% risk` : "No stop loss", threshold: isFundedAccount ? "Auto-close at 1.00% loss per trade" : "Review above 1.50%", icon: ShieldAlert },
     { id: "margin", label: "Margin warning", description: "Keep enough free margin available for normal market movement.", status: marginLevel > 0 && marginLevel < 150 ? "triggered" : marginLevel > 0 && marginLevel < 300 ? "warning" : "clear", value: marginLevel > 0 ? `${marginLevel.toFixed(0)}% level` : "No margin used", threshold: "Warn below 300%", icon: Gauge },
     { id: "news", label: "News event approaching", description: "High-impact economic events are monitored before execution.", status: "monitoring", value: "Monitoring calendar", threshold: "30-minute lookahead", icon: Newspaper },
     { id: "day-target", label: "Trading-day target", description: "Track progress toward today’s funded-account target.", status: dailyPnl >= walletBalance * 0.01 ? "triggered" : "monitoring", value: walletBalance > 0 ? `${Math.max(0, dailyPnl / walletBalance * 100).toFixed(2)}% today` : "0.00% today", threshold: "Target +1.00%", icon: Target },
