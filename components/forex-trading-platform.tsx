@@ -1563,6 +1563,10 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const [profilePanel, setProfilePanel] = useState<"support" | "smart-alerts" | null>(null)
   const [priceAlerts, setPriceAlerts] = useState<PriceAlertItem[]>([])
   const [chartExpanded, setChartExpanded] = useState(false)
+  const [manualLandscape, setManualLandscape] = useState(false)
+  const chartFullscreenOwnedRef = useRef(false)
+  const autoExpandedForRotationRef = useRef(false)
+  const previousLandscapeRef = useRef<boolean | null>(null)
   const [chartActionsHost, setChartActionsHost] = useState<HTMLDivElement | null>(null)
   const [activityDialogOpen, setActivityDialogOpen] = useState(false)
   const [activityToolsOpen, setActivityToolsOpen] = useState(false)
@@ -1643,7 +1647,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   useEffect(() => {
   const updateViewport = () => {
     setIsCompactViewport(window.innerWidth < 1024)
-    setIsPhoneViewport(window.innerWidth < 768)
+    setIsPhoneViewport(window.innerWidth < 768 || (window.innerWidth < 1024 && window.innerHeight < 600 && window.innerWidth > window.innerHeight))
   }
   updateViewport()
   window.addEventListener("resize", updateViewport)
@@ -1667,12 +1671,74 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const dockEnabled = !isCompactViewport
   const [layoutKey, setLayoutKey] = useState(0)
 
+  const exitExpandedChart = useCallback(() => {
+    autoExpandedForRotationRef.current = false
+    setChartExpanded(false)
+    setManualLandscape(false)
+    if (chartFullscreenOwnedRef.current) {
+      chartFullscreenOwnedRef.current = false
+      screen.orientation?.unlock?.()
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
+  const toggleExpandedChart = useCallback(async () => {
+    if (chartExpanded) {
+      exitExpandedChart()
+      return
+    }
+    setChartExpanded(true)
+    setManualLandscape(false)
+    if (!isPhoneViewport) return
+    try {
+      await document.documentElement.requestFullscreen()
+      chartFullscreenOwnedRef.current = true
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (value: "landscape") => Promise<void> }
+      if (!orientation?.lock) throw new Error("Orientation lock unavailable")
+      await orientation.lock("landscape")
+    } catch {
+      if (window.innerHeight > window.innerWidth) {
+        setManualLandscape(true)
+      }
+    }
+  }, [chartExpanded, exitExpandedChart, isPhoneViewport])
+
   useEffect(() => {
     if (!chartExpanded) return
-    const exitExpanded = (event: KeyboardEvent) => { if (event.key === "Escape") setChartExpanded(false) }
-    window.addEventListener("keydown", exitExpanded)
-    return () => window.removeEventListener("keydown", exitExpanded)
-  }, [chartExpanded])
+    const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") exitExpandedChart() }
+    const exitOnFullscreenChange = () => {
+      if (chartFullscreenOwnedRef.current && !document.fullscreenElement) exitExpandedChart()
+    }
+    window.addEventListener("keydown", exitOnEscape)
+    document.addEventListener("fullscreenchange", exitOnFullscreenChange)
+    return () => {
+      window.removeEventListener("keydown", exitOnEscape)
+      document.removeEventListener("fullscreenchange", exitOnFullscreenChange)
+    }
+  }, [chartExpanded, exitExpandedChart])
+
+  useEffect(() => {
+    const syncLandscapeChart = () => {
+      const landscapePhone = window.innerWidth > window.innerHeight && window.innerWidth < 1024 && window.innerHeight < 600
+      if (landscapePhone && previousLandscapeRef.current !== true && mobileTab === "chart" && !chartExpanded) {
+        autoExpandedForRotationRef.current = true
+        setChartExpanded(true)
+      } else if (!landscapePhone && previousLandscapeRef.current === true && autoExpandedForRotationRef.current) {
+        exitExpandedChart()
+      }
+      previousLandscapeRef.current = landscapePhone
+    }
+    syncLandscapeChart()
+    window.addEventListener("resize", syncLandscapeChart)
+    return () => window.removeEventListener("resize", syncLandscapeChart)
+  }, [mobileTab, chartExpanded, exitExpandedChart])
+
+  useEffect(() => () => {
+    if (!chartFullscreenOwnedRef.current) return
+    chartFullscreenOwnedRef.current = false
+    screen.orientation?.unlock?.()
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+  }, [])
 
   const resetTerminalLayout = () => {
     try {
@@ -3234,7 +3300,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   ) : null
 
   return (
-    <div data-mobile-tab={mobileTab} className={`${mobileControlsStyles.surface} flex flex-col forex-deep-bg apple-trading-terminal terminal-live-surface reference-terminal mt5-terminal ${isDarkTheme ? "is-dark" : ""} ${isCompactViewport ? "compact-terminal" : ""} ${chartExpanded ? "is-chart-expanded" : ""} ${dockEnabled ? "is-docked" : ""} ${mobileTab === "market" && !chartExpanded ? "is-market-watch-active" : ""} ${mobileTab === "portfolio" ? "is-portfolio-active" : ""} ${mobileTab === "account" ? "is-account-active" : ""} text-slate-900`} style={{ width: "100%", position: "relative", fontFamily: "inherit", borderTop: "2px solid #2f80c9" }}>
+    <div data-mobile-tab={mobileTab} className={`${mobileControlsStyles.surface} flex flex-col forex-deep-bg apple-trading-terminal terminal-live-surface reference-terminal mt5-terminal ${isDarkTheme ? "is-dark" : ""} ${isCompactViewport ? "compact-terminal" : ""} ${chartExpanded ? "is-chart-expanded" : ""} ${manualLandscape ? "is-manual-landscape" : ""} ${dockEnabled ? "is-docked" : ""} ${mobileTab === "market" && !chartExpanded ? "is-market-watch-active" : ""} ${mobileTab === "portfolio" ? "is-portfolio-active" : ""} ${mobileTab === "account" ? "is-account-active" : ""} text-slate-900`} style={{ width: "100%", position: "relative", fontFamily: "inherit", borderTop: "2px solid #2f80c9" }}>
 
       {/* ── Toast Stack ── */}
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
@@ -3904,10 +3970,10 @@ setSelectedPair(match)
                     <button
                       type="button"
                       className={mobileControlsStyles.mobileExpandChart}
-                      onClick={() => setChartExpanded(expanded => !expanded)}
-                      aria-label={chartExpanded ? "Collapse chart" : "Expand chart"}
+                      onClick={() => { void toggleExpandedChart() }}
+                      aria-label={chartExpanded ? "Exit landscape chart" : "Open landscape chart"}
                       aria-pressed={chartExpanded}
-                      title={chartExpanded ? "Collapse chart" : "Expand chart"}
+                      title={chartExpanded ? "Exit landscape chart" : "Open landscape chart"}
                     >
                       {chartExpanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
                     </button>
@@ -3961,7 +4027,7 @@ setSelectedPair(match)
 	              {selectedPair && chartLayout === "single" ? (
 	                <ErrorBoundary key={`${selectedPair.symbol}|${isDarkTheme}|${chartReloadKey}`} fallback={
 	                  <div className="chart-silent-error">
-	                    {selectedPair?.candles?.length ? <TradingChart candles={selectedPair.candles} sym={selectedPair.symbol} tf={timeframe} openTrades={openTrades.filter(t => t.pair === selectedPair.symbol)} onExpand={isPhoneViewport ? undefined : () => setChartExpanded(e => !e)} isExpanded={chartExpanded} onQuickTrade={quickTrade} buyPrice={selectedPair.ask} sellPrice={selectedPair.bid} darkTheme={isDarkTheme} marketStatus={online ? "live" : "reconnecting"} actionsHost={chartActionsHost} mobilePresentation={isPhoneViewport} /> : null}
+	                    {selectedPair?.candles?.length ? <TradingChart candles={selectedPair.candles} sym={selectedPair.symbol} tf={timeframe} openTrades={openTrades.filter(t => t.pair === selectedPair.symbol)} onExpand={() => { void toggleExpandedChart() }} isExpanded={chartExpanded} onQuickTrade={quickTrade} buyPrice={selectedPair.ask} sellPrice={selectedPair.bid} darkTheme={isDarkTheme} marketStatus={online ? "live" : "reconnecting"} actionsHost={chartActionsHost} mobilePresentation={isPhoneViewport} /> : null}
 	                  </div>
 	                }>
   <div className="terminal-single-chart-stack h-full min-h-0 w-full flex-1">
@@ -3971,7 +4037,7 @@ setSelectedPair(match)
   sym={selectedPair.symbol}
   tf={timeframe}
   openTrades={openTrades.filter(t => t.pair === selectedPair.symbol)}
-  onExpand={isPhoneViewport ? undefined : () => setChartExpanded(e => !e)}
+  onExpand={() => { void toggleExpandedChart() }}
   isExpanded={chartExpanded}
   onQuickTrade={quickTrade}
   buyPrice={selectedPair.ask}

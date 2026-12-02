@@ -245,6 +245,8 @@ export function TradingChart({
   const [chartPane, setChartPane] = useState<"rsi" | "macd" | "none">("rsi")
   const [crosshairActive, setCrosshairActive] = useState(false)
   const [priceAxisVisible, setPriceAxisVisible] = useState(true)
+  const [gridVisible, setGridVisible] = useState(true)
+  const [crosshairVisible, setCrosshairVisible] = useState(true)
 
   // Price alerts ─────���──────────────────��────────────────────────────────────
   const [alerts, setAlerts]             = useState<PriceAlert[]>([])
@@ -317,12 +319,12 @@ export function TradingChart({
     return { min: low - range * padding, max: high + range * padding, atr, range }
   }, [candleData, dec, mobilePresentation])
 
-  const ema9d  = useMemo(() => indicators.ema9 && !mobilePresentation ? calcEMA(closes, 9) : null, [closes, indicators.ema9, mobilePresentation])
-  const ema21d = useMemo(() => indicators.ema21 && !mobilePresentation ? calcEMA(closes, 21) : null, [closes, indicators.ema21, mobilePresentation])
-  const ema50d = useMemo(() => indicators.ema50 && !mobilePresentation ? calcEMA(closes, 50) : null, [closes, indicators.ema50, mobilePresentation])
-  const bbd    = useMemo(() => indicators.bb && !mobilePresentation ? calcBB(closes) : null, [closes, indicators.bb, mobilePresentation])
-  const rsid   = useMemo(() => indicators.rsi && !mobilePresentation ? calcRSI(closes) : null, [closes, indicators.rsi, mobilePresentation])
-  const macdd  = useMemo(() => indicators.macd && !mobilePresentation ? calcMACD(closes) : null, [closes, indicators.macd, mobilePresentation])
+  const ema9d  = useMemo(() => indicators.ema9 ? calcEMA(closes, 9) : null, [closes, indicators.ema9])
+  const ema21d = useMemo(() => indicators.ema21 ? calcEMA(closes, 21) : null, [closes, indicators.ema21])
+  const ema50d = useMemo(() => indicators.ema50 ? calcEMA(closes, 50) : null, [closes, indicators.ema50])
+  const bbd    = useMemo(() => indicators.bb ? calcBB(closes) : null, [closes, indicators.bb])
+  const rsid   = useMemo(() => indicators.rsi ? calcRSI(closes) : null, [closes, indicators.rsi])
+  const macdd  = useMemo(() => indicators.macd ? calcMACD(closes) : null, [closes, indicators.macd])
 
   function toLineData(arr: (number | null)[]): LineData[] {
     const seen = new Set<number>()
@@ -773,7 +775,7 @@ export function TradingChart({
     ema50Ref.current.applyOptions({ visible: !!ema50d })
   }, [ema50d]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Update BB ────────────────────────────────────────────────────────────────
+  // ── Update BB ───��────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!bbUpperRef.current || !bbMidRef.current || !bbLowerRef.current) return
     bbUpperRef.current.setData(bbd ? toLineData(bbd.upper) : []); bbUpperRef.current.applyOptions({ visible: !!bbd })
@@ -784,7 +786,7 @@ export function TradingChart({
   // ── Update RSI ───────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!rsiSerRef.current || !rsiOb70Ref.current || !rsiOs30Ref.current) return
-    const active = !mobilePresentation && chartPane === "rsi" ? rsid : null
+    const active = chartPane === "rsi" ? rsid : null
     const show = !!active
     rsiSerRef.current.setData(active ? toLineData(active) : [])
     rsiSerRef.current.applyOptions({ visible: show })
@@ -800,7 +802,7 @@ export function TradingChart({
   // ── Update MACD ─────────────────────────────────────────────────────���───���────
   useEffect(() => {
     if (!macdSerRef.current || !macdSigRef.current || !macdHistRef.current) return
-    const active = !mobilePresentation && chartPane === "macd" ? macdd : null
+    const active = chartPane === "macd" ? macdd : null
     const show = !!active
     macdSerRef.current.setData(active ? toLineData(active.macd) : [])
     macdSigRef.current.setData(active ? toLineData(active.signal) : [])
@@ -816,9 +818,9 @@ export function TradingChart({
   // ── Volume visibility ─────────────────────�����──────────────────────────────────
   useEffect(() => {
     if (!volSerRef.current) return
-    volSerRef.current.applyOptions({ visible: indicators.volume && !mobilePresentation })
+    volSerRef.current.applyOptions({ visible: indicators.volume })
     chartRef.current?.priceScale("vol").applyOptions({
-      scaleMargins: indicators.volume && !mobilePresentation ? { top: 0.84, bottom: 0 } : { top: 0.99, bottom: 0 },
+      scaleMargins: indicators.volume ? { top: 0.84, bottom: 0 } : { top: 0.99, bottom: 0 },
     })
   }, [indicators.volume, mobilePresentation])
 
@@ -835,12 +837,17 @@ export function TradingChart({
 
   useEffect(() => {
     chartRef.current?.applyOptions({
+      grid: {
+        vertLines: { visible: gridVisible },
+        horzLines: { visible: gridVisible },
+      },
+      crosshair: { mode: crosshairVisible ? CrosshairMode.Magnet : CrosshairMode.Hidden },
       rightPriceScale: {
         visible: priceAxisVisible,
         scaleMargins: { top: 0.08, bottom: indicators.volume ? 0.16 : 0.06 },
       },
     })
-  }, [darkTheme, priceAxisVisible, indicators.volume])
+  }, [darkTheme, priceAxisVisible, indicators.volume, gridVisible, crosshairVisible])
 
   const zoomPriceAxis = (factor: number) => {
     const scale = chartRef.current?.priceScale("right")
@@ -946,6 +953,12 @@ export function TradingChart({
           <MobileChartIndicators
             indicators={indicators}
             onToggle={(key) => key === "rsi" || key === "macd" ? toggleStudy(key) : toggle(key)}
+            displayOptions={{ grid: gridVisible, crosshair: crosshairVisible, priceAxis: priceAxisVisible }}
+            onToggleDisplay={(key) => {
+              if (key === "grid") setGridVisible(value => !value)
+              if (key === "crosshair") setCrosshairVisible(value => !value)
+              if (key === "priceAxis") setPriceAxisVisible(value => !value)
+            }}
           />
           <div
             className={`${mobileControlsStyles.desktopMarketStatus} flex items-center gap-1.5 shrink-0`}

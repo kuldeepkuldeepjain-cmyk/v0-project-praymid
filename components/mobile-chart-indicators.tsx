@@ -32,9 +32,13 @@ const INDICATOR_GROUPS = [
 export function MobileChartIndicators({
   indicators,
   onToggle,
+  displayOptions,
+  onToggleDisplay,
 }: {
   indicators: Record<ChartIndicatorKey, boolean>
   onToggle: (key: ChartIndicatorKey) => void
+  displayOptions: { grid: boolean; crosshair: boolean; priceAxis: boolean }
+  onToggleDisplay: (key: "grid" | "crosshair" | "priceAxis") => void
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -50,9 +54,9 @@ export function MobileChartIndicators({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={styles.indicatorTrigger} aria-label="Chart indicators" title={`${activeCount} indicators active`}>
+        <button type="button" className={styles.indicatorTrigger} aria-label="Chart setup" title={`${activeCount} indicators active`}>
           <SlidersHorizontal aria-hidden="true" />
-          <span>Indicators</span>
+          <span>Setup</span>
           <span className={styles.activeCount} aria-hidden="true">{activeCount}</span>
         </button>
       </PopoverTrigger>
@@ -61,16 +65,17 @@ export function MobileChartIndicators({
         side="bottom"
         sideOffset={8}
         collisionPadding={12}
+        data-chart-setup="true"
         className={`${styles.indicatorPanel} font-sans`}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
       >
         <header className={styles.panelHeader}>
           <div className="flex flex-col gap-1">
-            <h2 id={`${id}-title`}>Indicators</h2>
-            <p id={`${id}-description`}>Tap to apply to your chart.</p>
+            <h2 id={`${id}-title`}>Advanced chart setup</h2>
+            <p id={`${id}-description`}>Customize studies and chart display.</p>
           </div>
-          <button type="button" onClick={() => setOpen(false)} className={styles.closeButton} aria-label="Close indicators">
+          <button type="button" onClick={() => setOpen(false)} className={styles.closeButton} aria-label="Close chart setup">
             <X aria-hidden="true" />
           </button>
         </header>
@@ -91,6 +96,24 @@ export function MobileChartIndicators({
               </FieldGroup>
             </FieldSet>
           ))}
+          <FieldSet className={styles.indicatorGroup}>
+            <FieldLegend className={styles.groupLegend}>Display</FieldLegend>
+            <FieldGroup className={styles.indicatorFields}>
+              {([
+                { key: "grid", label: "Grid lines", description: "Show price and time guides" },
+                { key: "crosshair", label: "Crosshair", description: "Show price under cursor" },
+                { key: "priceAxis", label: "Price axis", description: "Show price scale on right" },
+              ] as const).map(({ key, label, description }) => (
+                <Field key={key} orientation="horizontal" className={styles.indicatorRow} data-active={displayOptions[key]}>
+                  <FieldLabel htmlFor={`${id}-${key}`} className={styles.indicatorLabel}>
+                    <span>{label}</span>
+                    <span className={styles.indicatorDescription}>{description}</span>
+                  </FieldLabel>
+                  <Checkbox id={`${id}-${key}`} checked={displayOptions[key]} onCheckedChange={() => onToggleDisplay(key)} />
+                </Field>
+              ))}
+            </FieldGroup>
+          </FieldSet>
         </div>
         <footer className={styles.panelFooter}>
           <span role="status" aria-live="polite">{activeCount} active</span>
