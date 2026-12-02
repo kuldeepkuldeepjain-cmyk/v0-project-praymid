@@ -3,6 +3,7 @@
 // Participant dashboard v2
 import type React from "react"
 import { useEffect, useState, useCallback, useRef } from "react"
+import useSWR from "swr"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import {
@@ -1516,8 +1517,6 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
   } | null>(null)
 
   const [showFrozenModal, setShowFrozenModal] = useState(false)
-  const [hasContributed, setHasContributed] = useState(false)
-  const [participantId, setParticipantId] = useState<string>("")
   const [showTopUpModal, setShowTopUpModal] = useState(false)
   const [topUpIsFundedAccount, setTopUpIsFundedAccount] = useState(false)
   const [isInitialFundedTopUp, setIsInitialFundedTopUp] = useState(false)
@@ -1569,20 +1568,6 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     }
   }
 
-  // Refresh participant data from server
-  const fetchParticipantData = async () => {
-    try {
-      const res = await fetch(`/api/participant/me?email=${encodeURIComponent(participantData?.email || "")}`)
-      const data = await res.json()
-      if (data.success && data.participant) {
-        setParticipantData(data.participant)
-        localStorage.setItem("participantData", JSON.stringify(data.participant))
-      }
-    } catch (error) {
-      console.error("[v0] Error refreshing participant data:", error)
-    }
-  }
-
   // Function to fetch queue position
   const fetchQueuePosition = async (email: string) => {
     try {
@@ -1596,121 +1581,47 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     } catch {}
   }
 
-  // Function to fetch fresh participant data from database
-  const refreshParticipantData = async (email: string) => {
-    try {
-      const res = await fetch(`/api/participant/me?email=${encodeURIComponent(email)}`)
-      if (!res.ok) {
-        console.warn("[v0] Failed to fetch participant data:", res.status, res.statusText)
-        return
-      }
-      const json = await res.json()
-      const data: any = json.participant
-      if (!data) {
-        console.warn("[v0] No participant data in response")
-        return
-      }
-      // Coerce PostgreSQL numeric strings to numbers to prevent .toFixed() crashes
-      const updatedData = {
-        ...data,
-        pinConfigured: data.pinConfigured === true,
-        participantId: data.id,
-        walletAddress: data.wallet_address || data.bep20_address || "",
-        bep20_address: data.wallet_address || data.bep20_address || "",
-        account_balance: Number(data.account_balance) || 0,
-        wallet_balance: Number(data.wallet_balance ?? data.account_balance) || 0,
-        bonus_balance: Number(data.bonus_balance) || 0,
-        total_earnings: Number(data.total_earnings) || 0,
-        referral_earnings: Number(data.referral_earnings) || 0,
-        contributed_amount: Number(data.contributed_amount) || 0,
-        participation_count: Number(data.participation_count) || 0,
-        referral_count: Number(data.referral_count) || 0,
-        total_referrals: Number(data.total_referrals) || 0,
-      }
-      setParticipantData(updatedData)
-      setShowPinSetup(updatedData.pinConfigured !== true)
-      localStorage.setItem("participantData", JSON.stringify(updatedData))
-    } catch (error) {
-      console.error("[v0] Error refreshing participant data:", error)
-    }
-  }
+  const { mutate: refreshParticipantData, isValidating: isRefreshingDashboard, error: dashboardError } = useSWR(
+    mounted && isParticipantAuthenticated()
+      ? ["/api/participant/me", localStorage.getItem("participant_email") || sessionStorage.getItem("participant_email")]
+      : null,
+    async ([url]: [string, string | null]) => {
+      const response = await participantFetch(url, { cache: "no-store" })
+      if (!response.ok) throw new Error("Unable to load your account overview")
+      const result = await response.json()
+      if (!result.success || !result.participant) throw new Error("Unable to load your account overview")
+      return result.participant
+    },
+    {
+      refreshInterval: 60_000,
+      revalidateOnFocus: true,
+      onSuccess: (data) => {
+        const updatedData = {
+          ...data,
+          pinConfigured: data.pinConfigured === true,
+          participantId: data.id,
+          walletAddress: data.wallet_address || data.bep20_address || "",
+          bep20_address: data.wallet_address || data.bep20_address || "",
+          account_balance: Number(data.account_balance) || 0,
+          wallet_balance: Number(data.wallet_balance ?? data.account_balance) || 0,
+          bonus_balance: Number(data.bonus_balance) || 0,
+          total_earnings: Number(data.total_earnings) || 0,
+          trade_count: Number(data.trade_count) || 0,
+          referral_earnings: Number(data.referral_earnings) || 0,
+          referral_count: Number(data.referral_count) || 0,
+          contributed_amount: Number(data.contributed_amount) || 0,
+          participation_count: Number(data.participation_count) || 0,
+        }
+        setParticipantData(updatedData)
+        setShowPinSetup(updatedData.pinConfigured !== true)
+        localStorage.setItem("participantData", JSON.stringify(updatedData))
+      },
+    },
+  )
 
   useEffect(() => {
     setMounted(true)
-
-    try {
-      if (!isParticipantAuthenticated()) {
-        router.push("/participant/login")
-        return
-      }
-
-      const storedData = localStorage.getItem("participantData")
-      if (storedData) {
-        try {
-          const data = JSON.parse(storedData)
-          if (!data || typeof data !== "object" || Array.isArray(data) || !data.email) {
-            throw new Error("Invalid participant session data")
-          }
-          setParticipantData(data)
-          setParticipantId(data.id || data.participantId || "")
-          // PIN setup visibility is decided from the fresh database response below.
-
-  if (data.account_type !== "funded" && data.account_type !== "challenge" && (data.account_frozen || data.is_frozen || data.status === "frozen")) {
-  setShowFrozenModal(true)
-  }
-
-          if (data.contributed_amount && data.contributed_amount > 0) {
-            setHasContributed(true)
-          }
-
-          // Refresh data from database to get latest balance
-          if (data.email) {
-            refreshParticipantData(data.email)
-          }
-        } catch (parseError) {
-          console.error("[v0] Failed to parse stored participant data:", parseError)
-          localStorage.removeItem("participantData")
-        }
-      }
-    } catch (error) {
-      console.error("[v0] Error in dashboard useEffect:", error)
-    }
-
-    // Add listener for page visibility to refresh balance when user returns to this page
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        const storedData = localStorage.getItem("participantData")
-        if (storedData) {
-          try {
-            const data = JSON.parse(storedData)
-            if (data.email) {
-              refreshParticipantData(data.email)
-            }
-          } catch {}
-        }
-      }
-    }
-
-
-    // Set up periodic refresh to sync balance updates
-    const refreshInterval = setInterval(() => {
-      const currentData = localStorage.getItem("participantData")
-      if (currentData) {
-        try {
-          const data = JSON.parse(currentData)
-          if (data.email) {
-            refreshParticipantData(data.email)
-          }
-        } catch {}
-      }
-    }, 60000) // Refresh every 60 seconds to reduce load
-
-    document.addEventListener("visibilitychange", handleVisibilityChange)
-
-    return () => {
-      clearInterval(refreshInterval)
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
-    }
+    if (!isParticipantAuthenticated()) router.push("/participant/login")
   }, [router])
 
   const copyToClipboard = async (text: string) => {
@@ -1752,6 +1663,15 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
   }, [isFundedAccount, isChallengeAccount, participantData?.account_frozen, participantData?.is_frozen, participantData?.status])
 
   if (!mounted || !participantData) {
+    if (mounted && dashboardError) {
+      return (
+        <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 p-6 text-center">
+          <h1 className="text-xl font-semibold text-foreground">Your dashboard is unavailable</h1>
+          <p className="text-sm text-muted-foreground">We could not load your account right now. Your trading data has not been changed.</p>
+          <Button type="button" onClick={() => void refreshParticipantData()}>Try again</Button>
+        </main>
+      )
+    }
     return <PageLoader variant="dashboard" />
   }
 
@@ -1771,8 +1691,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     isFundedAccountBreached,
   )
 
-  // Referral earnings = $5 per referral (not total_earnings which includes prediction profits)
-  const referralEarnings = (participantData.total_referrals || 0) * 5
+  const referralEarnings = Number(participantData.referral_earnings) || 0
   const referralCode = participantData.referral_code || ""
   const activationDeadline = participantData.activation_deadline
     ? new Date(participantData.activation_deadline)
@@ -1808,7 +1727,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
 
   return (
     <div className="page-fade-enter w-full overflow-x-hidden min-h-screen min-h-dvh">
-      {isChallengeAccount && <ChallengeStatusCard onStatusChange={syncChallengeStatus} onFundedActivation={() => { if (participantData.email) void refreshParticipantData(participantData.email) }} />}
+      {isChallengeAccount && <ChallengeStatusCard onStatusChange={syncChallengeStatus} onFundedActivation={() => { void refreshParticipantData() }} />}
       {isFundedAccount && fundedDrawdownSnapshot && (
         <div
           className="mx-3 mt-3 hidden rounded-2xl border p-3.5 text-xs text-slate-200 shadow-lg shadow-black/20 sm:mx-4 sm:mt-4 sm:p-4 md:block"
@@ -1905,10 +1824,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
           setShowTopUpModal(false)
           setIsInitialFundedTopUp(false)
           setSelectedFundedPlanFee(undefined)
-          if (participantData?.email) {
-
-  await refreshParticipantData(participantData.email)
-  }
+          await refreshParticipantData()
   }}
       />
 
@@ -2009,6 +1925,12 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
         {activeTab === "dashboard" && (
           <>
             {accountUpgradeOffer}
+            {dashboardError && (
+              <div role="alert" className="mx-auto mt-4 flex max-w-7xl flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground">
+                <span>Account figures could not be refreshed. Values shown may be out of date.</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => void refreshParticipantData()}>Retry</Button>
+              </div>
+            )}
             {!isChallengeAccount ? (
               <>
               <ParticipantOnboardingDashboard
@@ -2022,8 +1944,8 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 balanceResetReason={accountBreach?.reason}
                 bonusBalance={Number(participantData.bonus_balance) || 0}
                 totalEarnings={Number(participantData.total_earnings) || 0}
-                tradeCount={Number(participantData.participation_count) || 0}
-                referralCount={Number(participantData.total_referrals) || 0}
+                tradeCount={Number(participantData.trade_count) || 0}
+                referralCount={Number(participantData.referral_count) || 0}
                 referralEarnings={referralEarnings}
                 accountNotice={isFundedAccount && fundedDrawdownSnapshot ? (
                   <section className="rounded-xl border border-amber-300/20 bg-slate-950/75 p-3 text-sm text-slate-200 md:hidden" aria-label="Funded account risk status">
@@ -2041,12 +1963,13 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 ) : null}
         onExploreTerminal={openTradingTerminal}
         onAddFunds={() => {
-          setTopUpIsFundedAccount(false)
+          setTopUpIsFundedAccount(isFundedAccount)
           setIsInitialFundedTopUp(false)
           setShowTopUpModal(true)
         }}
         onHelp={() => setIsChatOpen(true)}
-
+        onRefresh={() => { void refreshParticipantData() }}
+        isRefreshing={isRefreshingDashboard}
               />
               </>
             ) : (
@@ -2098,7 +2021,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 <div className="grid grid-cols-3 gap-2 relative mb-4">
                   {[
                     { label: "Referral", value: `$${referralEarnings.toFixed(0)}`, color: "rgba(214,182,107,0.82)" },
-                    { label: "Trades", value: String(participantData?.participation_count ?? 0), color: "rgba(214,182,107,0.82)" },
+                    { label: "Trades", value: String(participantData?.trade_count ?? 0), color: "rgba(214,182,107,0.82)" },
                     { label: "Earnings", value: `$${Number(participantData?.total_earnings ?? 0).toFixed(0)}`, color: "rgba(117,198,154,0.82)" },
                   ].map(({ label, value, color }) => (
                     <div key={label} className="stat-chip-dark rounded-xl p-3 text-center">
@@ -2161,7 +2084,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 <div className="flex-shrink-0 grid grid-cols-3 gap-3 w-full lg:w-[360px]">
                   {[
                     { label: "Referral Earnings", value: `$${referralEarnings.toFixed(0)}`, color: "rgba(214,182,107,0.9)" },
-                    { label: "Total Trades", value: String(participantData?.participation_count ?? 0), color: "rgba(214,182,107,0.9)" },
+                    { label: "Total Trades", value: String(participantData?.trade_count ?? 0), color: "rgba(214,182,107,0.9)" },
                     { label: "Total Earnings", value: `$${Number(participantData?.total_earnings ?? 0).toFixed(0)}`, color: "rgba(117,198,154,0.9)" },
                   ].map(({ label, value, color }) => (
                     <div key={label} className="stat-chip-dark rounded-2xl p-4 text-center">

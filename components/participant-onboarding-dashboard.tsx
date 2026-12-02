@@ -15,6 +15,7 @@ import {
   EyeOff,
   Gift,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -57,6 +58,8 @@ interface ParticipantOnboardingDashboardProps {
   onExploreTerminal: () => void
   onAddFunds: () => void
   onHelp: () => void
+  onRefresh: () => void
+  isRefreshing: boolean
 }
 
 function formatDashboardCurrency(value: number) {
@@ -98,16 +101,18 @@ export function ParticipantOnboardingDashboard({
   onExploreTerminal,
   onAddFunds,
   onHelp,
+  onRefresh,
+  isRefreshing,
 }: ParticipantOnboardingDashboardProps) {
   const [balancesVisible, setBalancesVisible] = useState(true)
   const money = (value: number) => balancesVisible ? formatDashboardCurrency(value) : "••••••"
   const hasFundedWallet = accountBalance > 0
   const readinessScore = Math.round(((isVerified ? 1 : 0) + (hasFundedWallet ? 1 : 0) + 1) / 3 * 100)
   const metrics = [
-    { label: "Total earnings", value: money(totalEarnings), detail: "All-time recorded", icon: Sparkles },
-    { label: "Executed trades", value: formatDashboardCount(tradeCount), detail: "Trading history", icon: ChartCandlestick },
-    { label: "Referral network", value: formatDashboardCount(referralCount), detail: `${money(referralEarnings)} earned`, icon: Gift },
-    { label: "Bonus balance", value: money(bonusBalance), detail: "Promotional funds", icon: Wallet },
+    { label: "Total earnings", value: money(totalEarnings), detail: "Recorded rewards and realized trade P&L", icon: Sparkles, href: "/participant/dashboard/activity" },
+    { label: "Executed trades", value: formatDashboardCount(tradeCount), detail: "Open trading terminal", icon: ChartCandlestick, href: "/participant/dashboard?view=terminal" },
+    { label: "Referral network", value: formatDashboardCount(referralCount), detail: `${money(referralEarnings)} earned`, icon: Gift, href: "/participant/dashboard/refer" },
+    { label: "Bonus balance", value: money(bonusBalance), detail: "Promotional funds", icon: Wallet, href: "/participant/dashboard/activity" },
   ]
 
   return (
@@ -171,19 +176,30 @@ export function ParticipantOnboardingDashboard({
       )}
       <ParticipantSessionAtlas />
 
-      <section className="participant-command-metrics" aria-label="Performance overview">
-        {metrics.map(({ label, value, detail, icon: Icon }) => (
-          <Card className="participant-command-metric" key={label}>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-              <CardAction><span className="participant-command-icon"><Icon className="size-4" aria-hidden="true" /></span></CardAction>
-            </CardHeader>
-            <CardContent>
-              <p className="truncate font-mono text-xl font-semibold tracking-tight text-foreground sm:text-2xl" title={value}>{value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-            </CardContent>
-          </Card>
-        ))}
+      <section aria-label="Performance overview" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-foreground">Performance overview</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh performance overview">
+            <RefreshCw data-icon="inline-start" className={isRefreshing ? "animate-spin" : undefined} aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
+        <div className="participant-command-metrics" aria-live="polite">
+          {metrics.map(({ label, value, detail, icon: Icon, href }) => (
+            <Link key={label} href={href} className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`${label}: ${value}. ${detail}`}>
+              <Card className="participant-command-metric h-full transition-colors group-hover:border-primary/50">
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+                  <CardAction><span className="participant-command-icon"><Icon className="size-4" aria-hidden="true" /></span></CardAction>
+                </CardHeader>
+                <CardContent>
+                  <p className="truncate font-mono text-xl font-semibold tracking-tight text-foreground sm:text-2xl" title={value}>{value}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {accountNotice}
