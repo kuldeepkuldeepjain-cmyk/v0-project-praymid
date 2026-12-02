@@ -1654,19 +1654,6 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   return () => window.removeEventListener("resize", updateViewport)
   }, [])
 
-  const desktopTimeframeRef = useRef<TimeFrame>("5M")
-  const wasPhoneViewportRef = useRef(false)
-  useEffect(() => {
-    if (isPhoneViewport) {
-      setTimeframe(current => {
-        desktopTimeframeRef.current = current
-        return "1H"
-      })
-    } else if (wasPhoneViewportRef.current) {
-      setTimeframe(desktopTimeframeRef.current)
-    }
-    wasPhoneViewportRef.current = isPhoneViewport
-  }, [isPhoneViewport])
 
   const dockEnabled = !isCompactViewport
   const [layoutKey, setLayoutKey] = useState(0)
@@ -1729,8 +1716,14 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       previousLandscapeRef.current = landscapePhone
     }
     syncLandscapeChart()
-    window.addEventListener("resize", syncLandscapeChart)
-    return () => window.removeEventListener("resize", syncLandscapeChart)
+  window.addEventListener("resize", syncLandscapeChart)
+  screen.orientation?.addEventListener?.("change", syncLandscapeChart)
+  window.visualViewport?.addEventListener("resize", syncLandscapeChart)
+  return () => {
+    window.removeEventListener("resize", syncLandscapeChart)
+    screen.orientation?.removeEventListener?.("change", syncLandscapeChart)
+    window.visualViewport?.removeEventListener("resize", syncLandscapeChart)
+  }
   }, [mobileTab, chartExpanded, exitExpandedChart])
 
   useEffect(() => () => {

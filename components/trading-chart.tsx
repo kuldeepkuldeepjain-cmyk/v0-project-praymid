@@ -226,6 +226,7 @@ export function TradingChart({
   const renderedSeriesRef = useRef<{ timeframe: string; candles: CandlestickData[]; volume: HistogramData[] } | null>(null)
   const userAdjustedViewRef = useRef(false)
   const autoFitRequestedRef = useRef(true)
+  const lastChartInteractionRef = useRef(0)
   const ema9Ref       = useRef<ISeriesApi<"Line"> | null>(null)
   const ema21Ref      = useRef<ISeriesApi<"Line"> | null>(null)
   const ema50Ref      = useRef<ISeriesApi<"Line"> | null>(null)
@@ -417,8 +418,14 @@ export function TradingChart({
     })
 
     chartRef.current = chart
+    const markInteraction = () => { lastChartInteractionRef.current = performance.now() }
+    container.addEventListener("pointerdown", markInteraction, { capture: true })
+    container.addEventListener("touchstart", markInteraction, { capture: true, passive: true })
+    container.addEventListener("wheel", markInteraction, { capture: true, passive: true })
     chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      if (range && !autoFitRequestedRef.current) userAdjustedViewRef.current = true
+      if (range && !autoFitRequestedRef.current && performance.now() - lastChartInteractionRef.current < 750) {
+        userAdjustedViewRef.current = true
+      }
       autoFitRequestedRef.current = false
     })
     // ── Candles: TradingView-standard teal/red, borderless bodies ──
@@ -546,6 +553,9 @@ export function TradingChart({
     return () => {
       ro.disconnect()
       if (frameId !== null) cancelAnimationFrame(frameId)
+      container.removeEventListener("pointerdown", markInteraction, { capture: true })
+      container.removeEventListener("touchstart", markInteraction, { capture: true })
+      container.removeEventListener("wheel", markInteraction, { capture: true })
       chart.remove()
       chartRef.current     = null
       renderedSeriesRef.current = null
@@ -564,6 +574,13 @@ export function TradingChart({
       macdSigRef.current   = null
       macdHistRef.current  = null
     }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    chartRef.current?.applyOptions({
+      layout: { background: { type: ColorType.Solid, color: chartBackground }, textColor: palette.textDim },
+      rightPriceScale: { scaleMargins: mobilePresentation ? { top: 0.05, bottom: 0.12 } : { top: 0.08, bottom: 0.18 } },
+    })
   }, [darkTheme, mobilePresentation]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -742,6 +759,9 @@ export function TradingChart({
         volumeSeries.setData(volData)
       }
       renderedSeriesRef.current = { timeframe: tf, candles: candleData, volume: volData }
+      if (canUpdateLatest && count > previousCount && !userAdjustedViewRef.current) {
+        chart.timeScale().scrollToRealTime()
+      }
     } catch (error) {
       console.error("[v0] Chart candle update failed; retrying with a clean series:", error)
       renderedSeriesRef.current = null
@@ -775,7 +795,7 @@ export function TradingChart({
     ema50Ref.current.applyOptions({ visible: !!ema50d })
   }, [ema50d]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Update BB ───��────────────────────────────────────────────────────────────
+  // ── Update BB ───��────────────────────────────────────────────��───────────────
   useEffect(() => {
     if (!bbUpperRef.current || !bbMidRef.current || !bbLowerRef.current) return
     bbUpperRef.current.setData(bbd ? toLineData(bbd.upper) : []); bbUpperRef.current.applyOptions({ visible: !!bbd })
