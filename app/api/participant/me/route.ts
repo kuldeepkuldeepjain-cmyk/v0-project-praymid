@@ -86,6 +86,18 @@ export async function GET(request: Request) {
     const p = result.rows[0]
     if (!p) return NextResponse.json({ error: "Participant not found" }, { status: 404 })
 
+    const [trades, referrals] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) FILTER (WHERE status IN ('open', 'closed'))::int AS executed_count,
+                COALESCE(SUM(final_pnl) FILTER (WHERE status = 'closed'), 0) AS realized_pnl
+         FROM forex_trades WHERE LOWER(participant_email) = $1`,
+        [normalizedEmail],
+      ),
+      p.referral_code
+        ? db.query("SELECT COUNT(*)::int AS count FROM participants WHERE referred_by = $1", [p.referral_code])
+        : Promise.resolve({ rows: [{ count: 0 }] }),
+    ])
+
     return NextResponse.json({
       success: true,
       participant: {
@@ -98,7 +110,10 @@ export async function GET(request: Request) {
         wallet_balance: getAccountBreach(p) ? 0 : Number(p.wallet_balance ?? p.account_balance) || 0,
         balance_reset_reason: getAccountBreach(p)?.reason ?? null,
         bonus_balance: Number(p.bonus_balance) || 0,
-        total_earnings: Number(p.total_earnings) || 0,
+        total_earnings: (Number(p.total_earnings) || 0) + (Number(trades.rows[0]?.realized_pnl) || 0),
+        trade_count: Number(trades.rows[0]?.executed_count) || 0,
+        referral_count: Number(referrals.rows[0]?.count) || 0,
+        referral_earnings: Number(p.referral_earnings) || 0,
         contributed_amount: Number(p.contributed_amount) || 0,
         participation_count: Number(p.participation_count) || 0,
         top_up_count: topUpCount,
