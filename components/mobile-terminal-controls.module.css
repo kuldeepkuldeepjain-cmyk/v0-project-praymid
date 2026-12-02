@@ -2214,12 +2214,9 @@
       min-height: 0 !important;
       max-height: none !important;
       padding: 0 !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-      overscroll-behavior-y: contain;
-      touch-action: pan-y;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
     }
 
     &:global(.is-chart-expanded) :global(.apple-terminal-chart-column > .chart-header.terminal-market-dock) {
@@ -2332,14 +2329,12 @@
     }
 
     &:global(.is-chart-expanded) :global(.terminal-trade-scroll) {
-      flex: 0 0 auto !important;
+      flex: 1 1 0% !important;
       width: 100% !important;
-      height: auto !important;
+      height: 0 !important;
       min-height: 0 !important;
       padding: 0 !important;
-      overflow: visible !important;
-      overscroll-behavior: auto;
-      touch-action: pan-y;
+      overflow: hidden !important;
     }
 
     &:global(.is-chart-expanded) :global(.mobile-chart-scroll-layer) {
@@ -2348,13 +2343,22 @@
 
     &:global(.is-chart-expanded) :global(.terminal-trade-scroll > .mobile-terminal-chart-wrap) {
       position: relative;
-      flex: 0 0 auto !important;
+      flex: 1 1 0% !important;
       width: 100% !important;
-      height: clamp(320px, 70dvh, 620px) !important;
-      min-height: clamp(320px, 70dvh, 620px) !important;
+      height: 0 !important;
+      min-height: 0 !important;
       max-height: none !important;
       overflow: hidden !important;
-      touch-action: pan-y !important;
+      touch-action: none !important;
+    }
+
+    &:global(.is-chart-expanded) :global(.mobile-terminal-chart-wrap .terminal-native-chart-panel),
+    &:global(.is-chart-expanded) :global(.mobile-terminal-chart-wrap .terminal-single-chart-stack) {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
     }
 
     &:global(.is-chart-expanded) :global(.mobile-terminal-chart-wrap .apple-trading-chart) {
@@ -2369,6 +2373,10 @@
       flex: 1 1 0% !important;
       min-height: 0 !important;
       height: auto !important;
+    }
+
+    &:global(.is-chart-expanded) .expandedQuickTradeDock {
+      display: none !important;
     }
 
     .expandedInstrumentPicker {
@@ -3050,8 +3058,58 @@
     max-height: none !important;
   }
 
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
   .surface.surface:global(.reference-terminal.is-chart-expanded) :global(.apple-terminal-instrument-stack) {
     display: none !important;
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeActions {
+    display: flex !important;
+    flex: 0 0 auto;
+    align-items: stretch;
+    gap: 6px;
+    width: 100%;
+    padding: 2px max(8px, env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    background: var(--terminal-graphite-surface);
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeActions > button {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid var(--terminal-graphite-border);
+    border-radius: 8px;
+    background: var(--terminal-graphite-bg);
+    color: var(--terminal-graphite-text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeActions > button:disabled {
+    opacity: .5;
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeActions > .chartSell {
+    border-color: var(--terminal-graphite-negative);
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeActions > .chartBuy {
+    border-color: var(--terminal-graphite-positive);
+  }
+
+  .surface.surface:global(.reference-terminal.is-chart-expanded) .chartTradeSpread {
+    display: flex;
+    flex: 0 0 60px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--terminal-graphite-muted);
   }
 }
 
