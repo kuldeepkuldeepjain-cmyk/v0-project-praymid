@@ -8,6 +8,26 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdminSession(request)
   if (!auth.ok) return auth.response
   try {
+    if (request.nextUrl.searchParams.get("view") === "active") {
+      const participants = await query(`
+        SELECT p.id, p.email, p.username, MAX(ps.last_activity) AS last_activity,
+          COUNT(*) OVER ()::int AS active_count
+        FROM participants p
+        JOIN participant_sessions ps ON ps.participant_id = p.id
+        WHERE p.is_deleted IS NOT TRUE
+          AND ps.is_active = TRUE
+          AND ps.last_activity >= NOW() - INTERVAL '5 minutes'
+        GROUP BY p.id, p.email, p.username
+        ORDER BY last_activity DESC
+        LIMIT 100
+      `)
+      return NextResponse.json({
+        success: true,
+        participants,
+        activeCount: participants[0]?.active_count ?? 0,
+        generatedAt: new Date().toISOString(),
+      })
+    }
     const search = request.nextUrl.searchParams.get("search")?.trim().toLowerCase() || ""
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit") || 300), 25), 500)
     const [events, participants] = await Promise.all([
