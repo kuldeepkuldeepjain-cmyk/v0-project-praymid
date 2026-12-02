@@ -2746,43 +2746,70 @@
     }
 
     & .chartTradeActions > button {
+      position: relative;
       display: flex;
       min-width: 0;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1px;
+      gap: 2px;
+      overflow: hidden;
       border-radius: 12px !important;
       color: var(--phone-foreground) !important;
       font-variant-numeric: tabular-nums;
-      transition: background-color 150ms ease, border-color 150ms ease;
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--phone-foreground) 15%, transparent), 0 3px 12px color-mix(in srgb, var(--phone-background) 80%, transparent);
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, filter 180ms ease;
+    }
+
+    & .chartTradeActions > button::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--phone-foreground) 12%, transparent) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform 500ms ease;
+    }
+
+    & .chartTradeActions > button:hover:not(:disabled),
+    & .chartTradeActions > button:focus-visible:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.13);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--phone-foreground) 24%, transparent), 0 7px 18px color-mix(in srgb, var(--phone-background) 85%, transparent);
+    }
+
+    & .chartTradeActions > button:hover:not(:disabled)::after,
+    & .chartTradeActions > button:focus-visible:not(:disabled)::after {
+      transform: translateX(120%);
+    }
+
+    & .chartTradeActions > button:focus-visible {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
     }
 
     & .chartTradeActions > button:active:not(:disabled) {
-      filter: brightness(1.15);
+      transform: translateY(1px) scale(.98);
+      filter: brightness(1.2);
     }
 
     & .chartSell {
-      border: 1px solid color-mix(in srgb, var(--phone-sell-fill) 58%, var(--phone-border)) !important;
-      background: color-mix(in srgb, var(--phone-sell-fill) 22%, var(--phone-background)) !important;
+      border: 1px solid color-mix(in srgb, var(--phone-negative) 52%, var(--phone-border)) !important;
+      background: linear-gradient(160deg, color-mix(in srgb, var(--phone-negative) 26%, var(--phone-background)), color-mix(in srgb, var(--phone-negative) 11%, var(--phone-background))) !important;
     }
 
     & .chartBuy {
-      border: 1px solid color-mix(in srgb, var(--phone-buy-fill) 72%, var(--phone-border)) !important;
-      background: color-mix(in srgb, var(--phone-buy-fill) 26%, var(--phone-background)) !important;
+      border: 1px solid color-mix(in srgb, var(--phone-positive) 55%, var(--phone-border)) !important;
+      background: linear-gradient(160deg, color-mix(in srgb, var(--phone-positive) 28%, var(--phone-background)), color-mix(in srgb, var(--phone-positive) 12%, var(--phone-background))) !important;
     }
 
-    & .chartSell > span:first-child {
-      color: var(--phone-negative);
-    }
-
-    & .chartBuy > span:first-child {
-      color: var(--phone-positive);
-    }
+    & .chartSell .chartTradeLabel { color: var(--phone-negative); }
+    & .chartBuy .chartTradeLabel { color: var(--phone-positive); }
 
     & .chartTradeActions > button:disabled {
       cursor: not-allowed;
-      opacity: .84 !important;
+      opacity: .64 !important;
+      box-shadow: none;
     }
 
     & .chartTradeActions[data-live="false"] > button > strong {
@@ -2791,16 +2818,28 @@
       letter-spacing: 0;
     }
 
-    & .chartTradeActions > button > span:first-child {
-      font-size: 14px;
-      font-weight: 650;
-      line-height: 1.3;
+    & .chartTradeActions > button .chartTradeLabel {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: .07em;
     }
 
+    & .chartTradeLabel svg { width: 14px; height: 14px; stroke-width: 2.5; }
+    & .chartTradeLabel small { margin-left: 3px; font-size: 9px; font-weight: 600; letter-spacing: .08em; opacity: .75; }
+
     & .chartTradeActions > button > strong {
+      position: relative;
+      z-index: 1;
       max-width: 100%;
       overflow: hidden;
-      font-size: clamp(18px, 5.8vw, 23px);
+      font-family: var(--font-mono);
+      font-size: clamp(16px, 5vw, 20px);
       font-weight: 700;
       line-height: 1.2;
       letter-spacing: -.035em;
@@ -2814,23 +2853,32 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
+      border: 1px solid var(--phone-border);
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--phone-foreground) 4%, var(--phone-background));
       color: var(--phone-muted);
       font-variant-numeric: tabular-nums;
       pointer-events: none;
     }
 
     & .chartTradeSpread small {
-      font-size: 9px;
-      font-weight: 650;
+      font-size: 8px;
+      font-weight: 700;
       line-height: 1.3;
       letter-spacing: .04em;
     }
 
     & .chartTradeSpread strong {
       color: var(--phone-foreground);
+      font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.3;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & .chartTradeActions > button, & .chartTradeActions > button::after { transition: none; }
+      & .chartTradeActions > button:hover:not(:disabled), & .chartTradeActions > button:focus-visible:not(:disabled), & .chartTradeActions > button:active:not(:disabled) { transform: none; }
     }
 
     & .dock.dock {
@@ -2884,6 +2932,15 @@
 
     &.surface:global(.is-chart-expanded) .chartTradeActions {
       display: flex !important;
+      width: 100%;
+    }
+
+    &.surface:global(.is-chart-expanded) .chartTradeActions > button {
+      flex: 1 1 0%;
+    }
+
+    &.surface:global(.is-chart-expanded) .chartTradeSpread {
+      flex: 0 0 40px;
     }
   }
 }

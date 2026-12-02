@@ -4096,7 +4096,7 @@ setSelectedPair(p)
                   <button type="button" className={mobileControlsStyles.chartSell} onClick={() => quickTrade("SELL")}
                     disabled={!hasFreshRate(selectedPair.symbol)}
                     aria-label={hasFreshRate(selectedPair.symbol) ? `Sell ${selectedPair.symbol} at ${fmt(selectedPair.bid, selectedPair.symbol)}` : `Sell ${selectedPair.symbol} unavailable until a live quote arrives`}>
-                    <span>SELL</span>
+                    <span className={mobileControlsStyles.chartTradeLabel}><ArrowDownRight aria-hidden="true" /> SELL <small>BID</small></span>
                     <strong>{hasFreshRate(selectedPair.symbol) ? fmt(selectedPair.bid, selectedPair.symbol) : "Waiting for quote"}</strong>
                   </button>
                   <span
@@ -4114,7 +4114,7 @@ setSelectedPair(p)
                   <button type="button" className={mobileControlsStyles.chartBuy} onClick={() => quickTrade("BUY")}
                     disabled={!hasFreshRate(selectedPair.symbol)}
                     aria-label={hasFreshRate(selectedPair.symbol) ? `Buy ${selectedPair.symbol} at ${fmt(selectedPair.ask, selectedPair.symbol)}` : `Buy ${selectedPair.symbol} unavailable until a live quote arrives`}>
-                    <span>BUY</span>
+                    <span className={mobileControlsStyles.chartTradeLabel}><ArrowUpRight aria-hidden="true" /> BUY <small>ASK</small></span>
                     <strong>{hasFreshRate(selectedPair.symbol) ? fmt(selectedPair.ask, selectedPair.symbol) : "Waiting for quote"}</strong>
                   </button>
                 </div>
