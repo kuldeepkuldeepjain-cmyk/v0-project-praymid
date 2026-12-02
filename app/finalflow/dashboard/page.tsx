@@ -57,6 +57,7 @@ import { AdminTwoFactorSetup } from "@/components/admin/two-factor-setup"
   import { ParticipantManagementPanel } from "@/components/admin/participant-management-panel"
   import { SecurityOperationsPanel } from "@/components/admin/security-operations-panel"
 import { ParticipantActivityMonitor } from "@/components/admin/participant-activity-monitor"
+import { ActiveParticipantsSummary } from "@/components/admin/active-participants-summary"
   import Loading from "./loading"
   import { ErrorBoundary } from "@/components/error-boundary"
   import { CreateAdminDialog } from "@/components/create-admin-dialog"
@@ -377,6 +378,18 @@ export default function AdminDashboard() {
 
         {/* Content Area */}
         <main id="admin-panel-content" tabIndex={-1} aria-label={navItems.find(item => item.id === activeView)?.label} className="flex-1 overflow-auto bg-background p-3 sm:p-6">
+          <div className="mx-auto flex max-w-7xl flex-col gap-4">
+            <ActiveParticipantsSummary onViewActivity={() => setActiveView("participant-activity")} />
+            {activeView === "overview" && (
+              <section aria-label="Quick actions" className="flex flex-wrap items-center gap-2">
+                <span className="mr-2 text-sm font-medium text-muted-foreground">Quick actions</span>
+                <Button size="sm" variant="secondary" onClick={() => setActiveView("participants")}>Find participant</Button>
+                <Button size="sm" variant="secondary" onClick={() => setActiveView("topup-requests")}>Review top-ups</Button>
+                <Button size="sm" variant="secondary" onClick={() => setActiveView("all-payouts")}>Review payouts</Button>
+                <Button size="sm" variant="secondary" onClick={() => setActiveView("support-tickets")}>Support tickets{openTicketCount > 0 ? ` (${openTicketCount})` : ""}</Button>
+              </section>
+            )}
+          </div>
           <ErrorBoundary key={activeView} fallback={
             <div className="flex flex-col items-center justify-center h-64 gap-4 text-center">
               <p className="text-slate-400 text-sm">This panel encountered an error. Please try refreshing.</p>

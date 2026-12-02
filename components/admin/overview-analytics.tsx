@@ -233,9 +233,9 @@ export function OverviewAnalytics() {
           accent="bg-cyan-600"
         />
         <StatCard
-          title="Active"
+          title="Active accounts"
           value={fmt(stats.activeParticipants)}
-          sub={`${stats.activationRate}% activation rate`}
+          sub={`${stats.activationRate}% of accounts enabled · not online now`}
           icon={UserCheck}
           accent="bg-emerald-600"
         />
