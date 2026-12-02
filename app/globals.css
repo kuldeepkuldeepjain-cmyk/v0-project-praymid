@@ -10349,12 +10349,12 @@ body:has(.elite-terminal-shell) {
 .elite-terminal-sidebar.is-open { overflow-y: auto; overscroll-behavior: contain; }
 
 @media (min-width: 768px) {
-  .elite-terminal-shell .reference-terminal .mobile-terminal-chart-wrap {
+  .elite-terminal-shell .reference-terminal:not(.is-chart-expanded) .mobile-terminal-chart-wrap {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 400px !important;
-    height: 480px !important;
+    min-height: min(400px, 65dvh) !important;
+    height: clamp(320px, 65dvh, 760px) !important;
     max-height: none !important;
   }
 }

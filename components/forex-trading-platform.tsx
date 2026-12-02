@@ -12,7 +12,7 @@ import {
   Gauge, Lock, Unlock, BookOpen, Filter, Sun, Moon, Check, Search,
   Command, Grid3x3, Square, BellRing, MessageCircle, Headphones, Ticket, LockKeyhole, FileCheck2,
   HelpCircle, LifeBuoy, Send, Wrench, UserRound, CreditCard, Settings, LogOut,
-  ArrowUpRight, ArrowDownRight, ArrowLeft, House, LayoutGrid,
+  ArrowUpRight, ArrowDownRight, ArrowLeft, House, LayoutGrid, Maximize2, Minimize2,
 } from "lucide-react"
 import { TradingChart } from "@/components/trading-chart"
 import tradeScrollStyles from "./terminal-trade-scroll.module.css"
@@ -3900,6 +3900,18 @@ setSelectedPair(match)
                     <Wallet aria-hidden="true" />
                     <span>${walletBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
                   </button>
+                  {isPhoneViewport && (
+                    <button
+                      type="button"
+                      className={mobileControlsStyles.mobileExpandChart}
+                      onClick={() => setChartExpanded(expanded => !expanded)}
+                      aria-label={chartExpanded ? "Collapse chart" : "Expand chart"}
+                      aria-pressed={chartExpanded}
+                      title={chartExpanded ? "Collapse chart" : "Expand chart"}
+                    >
+                      {chartExpanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+                    </button>
+                  )}
                   <div
                     className="terminal-chart-market-actions flex items-center gap-1.5 shrink-0"
                     ref={setChartActionsHost}
