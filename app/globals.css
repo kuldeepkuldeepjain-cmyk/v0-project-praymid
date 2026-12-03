@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+.superadmin-workspace {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
+}
+.superadmin-workspace .font-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
 .finalflow-workspace {
   font-family: var(--font-inter, Arial), ui-sans-serif, system-ui, sans-serif;
   --background: var(--terminal-graphite-bg);
