@@ -1,77 +1,39 @@
 import { NextRequest, NextResponse } from "next/server"
+import { requireAdminSession } from "@/lib/auth-middleware"
 import { getPool } from "@/lib/db"
+import { settleExpiredPrediction } from "@/lib/prediction-settlement"
+
+export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAdminSession(request)
+  if (!auth.ok) return auth.response
+
+  const db = getPool()
+  if (!db) return NextResponse.json({ success: false, error: "Database unavailable" }, { status: 503 })
   try {
-    const db = getPool()!
-
-    // Get all old pending bets (older than 24 hours or expired)
-    const oldBetsRes = await db.query(
-      `SELECT id, participant_email, entry_price, crypto_pair, prediction_type, amount, expiry_timestamp 
-       FROM predictions 
-       WHERE status = 'pending' 
-       AND (expiry_timestamp IS NULL OR expiry_timestamp < NOW())
-       AND created_at < NOW() - INTERVAL '24 hours'
-       LIMIT 1000`,
-      []
+    const { rows } = await db.query<{ id: string }>(
+      `SELECT id FROM predictions WHERE expiry_at <= NOW()
+         AND (status = 'pending' OR (status = 'settling' AND expiry_at <= NOW() - INTERVAL '5 minutes'))
+       ORDER BY expiry_at, id LIMIT 50`,
     )
-
-    const oldBets = oldBetsRes.rows
-    if (oldBets.length === 0) {
-      return NextResponse.json({ 
-        success: true, 
-        message: "No old bets found",
-        closedCount: 0,
-        errors: []
-      })
-    }
-
-    const errors: any[] = []
-    let successCount = 0
-
-    for (const bet of oldBets) {
-      try {
-        // Check if already settled
-        const checkRes = await db.query("SELECT status FROM predictions WHERE id = $1", [bet.id])
-        if (checkRes.rows[0]?.status !== "pending") {
-          continue
+    let closedCount = 0
+    const errors: Array<{ betId: string; error: string }> = []
+    for (let index = 0; index < rows.length; index += 10) {
+      await Promise.all(rows.slice(index, index + 10).map(async ({ id }) => {
+        try {
+          const outcome = await settleExpiredPrediction(id)
+          if (typeof outcome === "object") closedCount++
+          else if (outcome === "quote-unavailable") errors.push({ betId: id, error: "Expiry quote unavailable; trade remains pending" })
+        } catch (error) {
+          console.error("Admin prediction close failed:", id, error)
+          errors.push({ betId: id, error: "Settlement failed; trade remains pending" })
         }
-
-        // Mark as refunded (since it's expired)
-        await db.query(
-          `UPDATE predictions 
-           SET status='refunded', result='refunded', profit_loss=0, target_price=entry_price, closed_at=NOW()
-           WHERE id=$1`,
-          [bet.id]
-        )
-
-        // Refund the amount to participant
-        await db.query(
-          "UPDATE participants SET account_balance = account_balance + $1 WHERE email=$2",
-          [bet.amount, bet.participant_email]
-        )
-
-        successCount++
-      } catch (err) {
-        errors.push({
-          betId: bet.id,
-          error: err instanceof Error ? err.message : String(err)
-        })
-      }
+      }))
     }
-
-    return NextResponse.json({
-      success: true,
-      message: `Closed ${successCount} old bets`,
-      closedCount: successCount,
-      totalAttempted: oldBets.length,
-      errors: errors.length > 0 ? errors : []
-    })
+    return NextResponse.json({ success: errors.length === 0, closedCount, totalAttempted: rows.length, errors })
   } catch (error) {
-    console.error("[v0] Error closing old bets:", error)
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : "Internal server error"
-    }, { status: 500 })
+    console.error("Admin prediction close failed:", error)
+    return NextResponse.json({ success: false, error: "Could not close expired trades" }, { status: 500 })
   }
 }

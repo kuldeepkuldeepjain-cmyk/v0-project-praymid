@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { query, withTransaction } from "@/lib/db"
+import { start } from "workflow/api"
+import { settlePredictionAtExpiry } from "@/workflows/prediction-settlement"
 import {
   getFundedBaseAmount,
   getFundedEquity,
@@ -211,8 +213,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    let settlementScheduled = false
+    try {
+      await start(settlePredictionAtExpiry, [result.prediction.id, result.expiryTimestamp])
+      settlementScheduled = true
+    } catch (error) {
+      console.error("Prediction timer could not start; recovery sweep will retry:", result.prediction.id, error)
+    }
+
     return NextResponse.json({
       success: true,
+      settlement_scheduled: settlementScheduled,
       prediction: { ...result.prediction, expiry_timestamp: result.expiryTimestamp },
       new_balance: result.newBalance,
       balance_source: result.balanceSource,
