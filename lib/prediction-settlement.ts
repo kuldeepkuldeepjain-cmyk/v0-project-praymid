@@ -56,7 +56,7 @@ export async function settleExpiredPrediction(id: string, participantEmail?: str
     if (!prediction || !["pending", "settling"].includes(prediction.status)) return "already-settled" as const
     const lockedExpiry = prediction.expiry_at ? new Date(prediction.expiry_at).getTime() : NaN
     if (!Number.isFinite(lockedExpiry) || lockedExpiry > Date.now()) return "not-due" as const
-    if (Math.floor(lockedExpiry / 60_000) !== quote.observedAt.getTime() || prediction.crypto_pair !== candidate.crypto_pair) return "quote-unavailable" as const
+    if (Math.floor(lockedExpiry / 60_000) * 60_000 !== quote.observedAt.getTime() || prediction.crypto_pair !== candidate.crypto_pair) return "quote-unavailable" as const
 
     const entry = Number(prediction.entry_price)
     const stake = Number(prediction.amount)
