@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { TrendingUp, TrendingDown, Clock, CheckCircle, XCircle, RefreshCw } from "lucide-react"
 import { Card } from "@/components/ui/card"
 
@@ -48,23 +48,19 @@ export function ActiveTradeTracker({ activeTrade, currentPrice, onTradeSettled }
   const [timeRemaining, setTimeRemaining] = useState(0)
   const [phase, setPhase] = useState<"live" | "settling" | "result" | "hidden">("live")
   const [resultPL, setResultPL] = useState(0)
-  const [resultWin, setResultWin] = useState(false)
   const [resultType, setResultType] = useState<"won" | "lost" | "refunded">("lost")
+  const [settlementError, setSettlementError] = useState("")
 
   const settlingRef = useRef(false)
-  const currentPriceRef = useRef(currentPrice)
-  const currentPLRef = useRef(0)
   const settleTradeRef = useRef<(() => Promise<void>) | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
 
-  currentPriceRef.current = currentPrice
-
-  const normalizedTrade = activeTrade ? {
+  const normalizedTrade = useMemo(() => activeTrade ? {
     ...activeTrade,
     amount: Number(activeTrade.amount),
     entry_price: Number(activeTrade.entry_price),
     expiry_timestamp: activeTrade.expiry_timestamp || activeTrade.expiry_at || "",
-  } : null
+  } : null, [activeTrade])
 
   const pricePrecision = normalizedTrade ? getPairPrecision(normalizedTrade.crypto_pair) : 2
 
@@ -81,47 +77,35 @@ export function ActiveTradeTracker({ activeTrade, currentPrice, onTradeSettled }
 
   const isWinning = tradeState === "win"
   const isTie = tradeState === "tie"
-  currentPLRef.current = currentPL
-
   const settleTrade = useCallback(async () => {
     if (!normalizedTrade || settlingRef.current) return
     settlingRef.current = true
+    setSettlementError("")
     setPhase("settling")
-
-    // Capture snapshot of P/L at exact settlement moment
-    const snapshotPL = currentPLRef.current
-    const snapshotPrice = currentPriceRef.current
-    setResultPL(snapshotPL)
-    setResultWin(snapshotPL > 0)
 
     try {
       const resp = await fetch("/api/predictions/auto-settle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          predictionId: normalizedTrade.id,
-          finalPrice: snapshotPrice,
-        }),
+        body: JSON.stringify({ predictionId: normalizedTrade.id }),
       })
       const res = await resp.json()
-      if (res.success) {
-        const settledResult = String(res.result || "").toLowerCase()
-        if (res.isRefund || settledResult === "refunded") {
-          setResultType("refunded")
-          setResultPL(0)
-          setResultWin(false)
-        } else if (res.isWin === true || settledResult === "won") {
-          setResultType("won")
-          setResultPL(Number(res.profitLoss ?? (Number(res.payout) - normalizedTrade.amount)))
-          setResultWin(true)
-        } else if (settledResult === "lost") {
-          setResultType("lost")
-          setResultPL(-normalizedTrade.amount)
-          setResultWin(false)
-        }
+      if (!resp.ok || !res.success) throw new Error(res.error || "Settlement is temporarily unavailable")
+      const settledResult = String(res.result || "").toLowerCase()
+      if (settledResult === "refunded") {
+        setResultType("refunded")
+        setResultPL(0)
+      } else if (settledResult === "won") {
+        setResultType("won")
+        setResultPL(Number(res.profitLoss))
+      } else if (settledResult === "lost") {
+        setResultType("lost")
+        setResultPL(-normalizedTrade.amount)
+      } else {
+        throw new Error("Settlement result unavailable")
       }
-    } catch {
-      // Keep snapshot result on network error
+    } catch (error) {
+      setSettlementError(error instanceof Error ? error.message : "Settlement is temporarily unavailable")
     }
     setPhase("result")
   }, [normalizedTrade])
@@ -133,11 +117,14 @@ export function ActiveTradeTracker({ activeTrade, currentPrice, onTradeSettled }
   // Reset ONLY when trade ID changes
   useEffect(() => {
     if (!normalizedTrade?.id) return
-    settlingRef.current = false
-    setPhase("live")
-    setResultPL(0)
-    setResultWin(false)
-    setResultType("lost")
+    const reset = setTimeout(() => {
+      settlingRef.current = false
+      setPhase("live")
+      setResultPL(0)
+      setSettlementError("")
+      setResultType("lost")
+    }, 0)
+    return () => clearTimeout(reset)
   }, [normalizedTrade?.id])
 
   // Countdown — fires settlement exactly once at expiry
@@ -169,7 +156,7 @@ export function ActiveTradeTracker({ activeTrade, currentPrice, onTradeSettled }
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [normalizedTrade?.id, phase])
+  }, [normalizedTrade?.id, normalizedTrade?.expiry_timestamp, phase])
 
   if (!normalizedTrade || phase === "hidden") return null
 
@@ -200,6 +187,14 @@ export function ActiveTradeTracker({ activeTrade, currentPrice, onTradeSettled }
               <div className="flex items-center justify-center gap-3 py-2">
                 <div aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-[var(--terminal-graphite-border)] border-t-[var(--brand-primary)]" />
                 <span className="text-sm font-semibold">Settling trade...</span>
+              </div>
+            ) : settlementError ? (
+              <div className="flex flex-col gap-3">
+                <p role="alert" className="text-sm text-[var(--terminal-graphite-text)]">{settlementError}</p>
+                <button type="button" onClick={() => { settlingRef.current = false; void settleTrade() }}
+                  className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
+                  Retry settlement
+                </button>
               </div>
             ) : (
               <>
