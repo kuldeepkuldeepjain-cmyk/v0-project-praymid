@@ -1,6 +1,6 @@
 {
   "crons": [
     { "path": "/api/cron/challenge-close", "schedule": "0 0 * * *" },
-    { "path": "/api/cron/prediction-settle", "schedule": "* * * * *" }
+    { "path": "/api/cron/prediction-settle", "schedule": "0 1 * * *" }
   ]
 }

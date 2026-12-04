@@ -8,7 +8,7 @@ function validPrice(value: unknown): number | null {
 }
 
 export async function getPredictionExpiryQuote(pair: string, expiryAt: Date): Promise<ExpiryQuote | null> {
-  const minute = Math.floor(expiryAt.getTime() / 60_000) * 60_000
+  const minute = Math.ceil(expiryAt.getTime() / 60_000) * 60_000
   if (!Number.isFinite(minute) || minute > Date.now()) return null
 
   if (/^[A-Z0-9]{2,12}USDT$/.test(pair)) {
