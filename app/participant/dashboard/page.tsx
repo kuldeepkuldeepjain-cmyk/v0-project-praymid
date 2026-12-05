@@ -39,6 +39,8 @@ import { ParticipantTradingInvitation } from "@/components/participant-trading-i
 import { ParticipantPinSetup } from "@/components/participant-pin-setup"
 import { ChallengeStatusCard } from "@/components/challenge-status-card"
 import { ChallengeFundedUpgradeStrip } from "@/components/challenge-funded-upgrade-strip"
+import { ParticipantLanguageSwitch } from "@/components/participant-language-switch"
+import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
 import type { CoachLaunch } from "@/lib/trade-coach"
 
 
@@ -1452,6 +1454,8 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
 }
 
   export default function DashboardHome() {
+  const language = useDashboardLanguage()
+  const t = (key: Parameters<typeof dashboardText>[1], values?: Record<string, string>) => dashboardText(language, key, values)
   const router = useRouter()
   const searchParams = useSearchParams()
   const terminalView = searchParams.get("view") === "terminal"
@@ -1885,13 +1889,13 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
               }}
               className="participant-header-balance flex h-12 min-w-0 items-center gap-1.5 rounded-2xl px-2 py-1.5 text-left transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               style={{ background: "linear-gradient(135deg, rgba(214,182,107,0.16), rgba(214,182,107,0.05))", border: "1px solid rgba(214,182,107,0.36)", boxShadow: "0 0 20px rgba(214,182,107,0.08), inset 0 1px 0 rgba(255,255,255,0.05)" }}
-              aria-label={`Add funds. Current balance $${walletBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              aria-label={`${t("addFunds")}. ${t("accountBalance", { value: `$${walletBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` })}`}
             >
               <span className="participant-header-wallet-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10" aria-hidden="true">
                 <Wallet className="h-4 w-4 text-primary" />
               </span>
               <div className="min-w-0 leading-none">
-                <span className="participant-header-balance-label block text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">Balance</span>
+                <span className="participant-header-balance-label block text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">{t("availableBalance")}</span>
                 <span className="price-mono block truncate text-[10px] font-black text-amber-200">${walletBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               <ChevronDown aria-hidden="true" className="participant-header-balance-chevron h-3 w-3 shrink-0 text-slate-400" />
@@ -1973,7 +1977,8 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
               />
               </>
             ) : (
-              <section className="participant-home-workspace mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 font-sans md:px-7 md:py-8" aria-label="Challenge workspace">
+              <section dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="participant-home-workspace mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 font-sans md:px-7 md:py-8" aria-label="Challenge workspace">
+                <div className="flex justify-end"><ParticipantLanguageSwitch /></div>
                 <ParticipantDashboardHero displayName={displayName} isChallenge onExploreTerminal={openTradingTerminal} />
                 <ParticipantTradingInvitation onExploreTerminal={openTradingTerminal} />
                 <ParticipantAndroidDownload />
