@@ -53,27 +53,28 @@ async function fetchCoinbaseCryptoCandles(pair: string, tf: string): Promise<unk
   const type = KUCOIN_INTERVALS[tf]
   if (!product || !type) throw new Error("Unsupported crypto candle pair")
 
-  const granularity = { "1min": 60, "5min": 300, "15min": 900, "30min": 1800, "1hour": 3600, "4hour": 14400, "1day": 86400, "1week": 604800 }[type] ?? 300
+  const granularity = { "1min": 60, "5min": 300, "15min": 900, "30min": 900, "1hour": 3600, "4hour": 3600, "1day": 86400, "1week": 86400 }[type]
+  if (!granularity) throw new Error("Unsupported Coinbase candle interval")
   const end = new Date()
-  const start = new Date(end.getTime() - granularity * 180 * 1000)
+  const start = new Date(end.getTime() - granularity * 299 * 1000)
   const response = await fetch(`https://api.exchange.coinbase.com/products/${product}/candles?granularity=${granularity}&start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`, { headers: { Accept: "application/json", "User-Agent": "EliteFund/1.0" }, cache: "no-store", signal: AbortSignal.timeout(8000) })
   if (!response.ok) throw new Error(`Coinbase candles HTTP ${response.status}`)
   const payload = await response.json()
   if (!Array.isArray(payload) || payload.length === 0) throw new Error("Coinbase returned no candles")
 
   const decimals = dec(pair)
-  return payload
+  const candles = payload
     .map((row: unknown[]) => ({ ts: Number(row[0]), low: Number(row[1]), high: Number(row[2]), open: Number(row[3]), close: Number(row[4]), volume: Number(row[5]) }))
     .filter((c: { ts: number; open: number; high: number; low: number; close: number }) => Number.isFinite(c.ts) && [c.open, c.high, c.low, c.close].every(Number.isFinite) && c.open > 0 && c.high >= c.low)
     .sort((a: { ts: number }, b: { ts: number }) => a.ts - b.ts)
-    .slice(-150)
     .map((c: { ts: number; open: number; high: number; low: number; close: number; volume: number }) => ({ time: fmtTime(c.ts, tf), ts: c.ts, open: Number(c.open.toFixed(decimals)), high: Number(c.high.toFixed(decimals)), low: Number(c.low.toFixed(decimals)), close: Number(c.close.toFixed(decimals)), volume: Math.round(c.volume) }))
+  return (tf === "30M" || tf === "4H" || tf === "1W" ? aggregateCandles(candles, tf) : candles).slice(-150)
 }
 
 // Format timestamp to human-readable label based on timeframe
 function fmtTime(ts: number, tf: string): string {
   const d = new Date(ts * 1000)
-  if (tf === "1D" || tf === "4H") {
+  if (tf === "1D" || tf === "1W" || tf === "4H") {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" })
   }
   return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })
@@ -86,8 +87,9 @@ function aggregateCandles(candles: OhlcCandle[], timeframe: string): OhlcCandle[
   if (!interval) return candles
 
   const buckets = new Map<number, OhlcCandle>()
+  const offset = timeframe === "1W" ? 4 * 86400 : 0
   for (const candle of candles) {
-    const bucket = Math.floor(candle.ts / interval) * interval
+    const bucket = Math.floor((candle.ts - offset) / interval) * interval + offset
     const current = buckets.get(bucket)
     if (!current) {
       buckets.set(bucket, { ...candle, time: fmtTime(bucket, timeframe), ts: bucket })
