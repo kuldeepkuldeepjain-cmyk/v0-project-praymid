@@ -5,18 +5,19 @@ import { usePathname, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ChevronDown, Gift, Home, LayoutGrid, PlusCircle, Sparkles, TrendingUp, User, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
 
 const profileHref = "/participant/dashboard/profile"
 
 const navItems = [
-  { href: "/participant/dashboard", icon: Home, label: "Overview", shortLabel: "Home", group: "Workspace" },
-  { href: "/participant/dashboard?view=terminal", icon: TrendingUp, label: "Trading terminal", shortLabel: "Terminal", group: "Workspace" },
-  { href: "/participant/dashboard/plans", icon: LayoutGrid, label: "Plans", shortLabel: "Plans", group: "Workspace" },
-  { href: "/participant/dashboard/predict", icon: Sparkles, label: "Prediction", shortLabel: "Predict", group: "Workspace" },
-  { href: profileHref, icon: User, label: "Profile", shortLabel: "Profile", group: "Account" },
-  { href: "/participant/dashboard/contribute", icon: PlusCircle, label: "Add funds", shortLabel: "Fund", group: "Account" },
-  { href: "/participant/dashboard/payout", icon: Wallet, label: "Payouts", shortLabel: "Payout", group: "Account" },
-  { href: "/participant/dashboard/refer", icon: Gift, label: "Referrals", shortLabel: "Refer", group: "Account" },
+  { href: "/participant/dashboard", icon: Home, label: "overview", shortLabel: "home", group: "Workspace" },
+  { href: "/participant/dashboard?view=terminal", icon: TrendingUp, label: "terminal", shortLabel: "terminalShort", group: "Workspace" },
+  { href: "/participant/dashboard/plans", icon: LayoutGrid, label: "plans", shortLabel: "plans", group: "Workspace" },
+  { href: "/participant/dashboard/predict", icon: Sparkles, label: "prediction", shortLabel: "predict", group: "Workspace" },
+  { href: profileHref, icon: User, label: "profile", shortLabel: "profile", group: "Account" },
+  { href: "/participant/dashboard/contribute", icon: PlusCircle, label: "addFunds", shortLabel: "fund", group: "Account" },
+  { href: "/participant/dashboard/payout", icon: Wallet, label: "payouts", shortLabel: "payout", group: "Account" },
+  { href: "/participant/dashboard/refer", icon: Gift, label: "referrals", shortLabel: "refer", group: "Account" },
 ] as const
 
 const navigationGroups = ["Workspace", "Account"] as const
@@ -50,6 +51,8 @@ export function DashboardHeartbeat() {
 }
 
 export function DesktopDashboardNavigation() {
+  const language = useDashboardLanguage()
+  const t = (key: Parameters<typeof dashboardText>[1]) => dashboardText(language, key)
   const pathname = usePathname() ?? ""
   const searchParams = useSearchParams()
   const mobileNavigationRef = useRef<HTMLDivElement>(null)
@@ -87,7 +90,7 @@ export function DesktopDashboardNavigation() {
   return (
     <>
       <nav
-        aria-label="Mobile dashboard navigation"
+        aria-label={t("mobileNav")}
         data-participant-mobile-navigation=""
         className={cn(
           "fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 overflow-hidden rounded-2xl border shadow-[0_18px_50px_rgba(0,0,0,0.38)] md:hidden",
@@ -102,8 +105,8 @@ export function DesktopDashboardNavigation() {
         <button
           type="button"
           onClick={() => setIsMobileNavigationVisible(false)}
-          aria-label="Hide dashboard shortcuts"
-          title="Hide dashboard shortcuts"
+          aria-label={t("hideShortcuts")}
+          title={t("hideShortcuts")}
           className="absolute right-2 top-2 z-10 inline-flex size-6 items-center justify-center rounded-full text-[color:var(--terminal-graphite-muted)] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
         >
           <ChevronDown className="size-4" aria-hidden="true" />
@@ -130,7 +133,7 @@ export function DesktopDashboardNavigation() {
                 } : { color: "var(--terminal-graphite-muted)" }}
               >
                 <Icon className="size-5" aria-hidden="true" />
-                <span className="w-full truncate text-[10px] font-semibold tracking-wide">{item.shortLabel}</span>
+                <span className="w-full truncate text-[10px] font-semibold tracking-wide">{t(item.shortLabel)}</span>
                 {active ? (
                   <span
                     aria-hidden="true"
@@ -146,17 +149,17 @@ export function DesktopDashboardNavigation() {
         <button
           type="button"
           onClick={() => setIsMobileNavigationVisible(true)}
-          aria-label="Show dashboard shortcuts"
+          aria-label={t("showShortcuts")}
           className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-lg transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)] md:hidden"
           style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)" }}
         >
           <LayoutGrid className="size-4" aria-hidden="true" />
-          Shortcuts
+          {t("shortcuts")}
         </button>
       ) : null}
 
       <nav
-        aria-label="Dashboard navigation"
+        aria-label={t("dashboardNav")}
         className="hidden shrink-0 border-t md:block lg:hidden"
         style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)" }}
       >
@@ -177,7 +180,7 @@ export function DesktopDashboardNavigation() {
                 } : { color: "var(--terminal-graphite-muted)" }}
               >
                 <Icon className="size-5" aria-hidden="true" />
-                <span className="truncate text-sm font-semibold tracking-wide">{item.shortLabel}</span>
+                <span className="truncate text-sm font-semibold tracking-wide">{t(item.shortLabel)}</span>
               </Link>
             )
           })}
@@ -185,7 +188,9 @@ export function DesktopDashboardNavigation() {
       </nav>
 
       <aside
-        aria-label="Dashboard side rail"
+        dir={language === "ar" ? "rtl" : "ltr"}
+        lang={language}
+        aria-label={t("sideRail")}
         className="hidden h-full w-60 shrink-0 flex-col border-r xl:w-64 lg:flex"
         style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)" }}
       >
@@ -203,15 +208,15 @@ export function DesktopDashboardNavigation() {
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold tracking-wide text-[color:var(--terminal-graphite-text)]">EliteFund</span>
-              <span className="mt-0.5 block truncate text-sm text-[color:var(--terminal-graphite-muted)]">Member workspace</span>
+              <span className="mt-0.5 block truncate text-sm text-[color:var(--terminal-graphite-muted)]">{t("memberWorkspace")}</span>
             </span>
           </Link>
         </div>
 
-        <nav aria-label="Dashboard navigation" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+        <nav aria-label={t("dashboardNav")} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
           {navigationGroups.map((group) => (
             <div key={group} className="flex flex-col gap-2">
-              <p className="px-3 text-sm font-bold uppercase tracking-[0.16em] text-[color:var(--terminal-graphite-muted)]">{group}</p>
+              <p className="px-3 text-sm font-bold uppercase tracking-[0.16em] text-[color:var(--terminal-graphite-muted)]">{t(group === "Workspace" ? "workspace" : "account")}</p>
               <div className="flex flex-col gap-1">
                 {navItems.filter((item) => item.group === group && item.href !== profileHref).map((item) => {
                   const active = isActive(item.href)
@@ -239,7 +244,7 @@ export function DesktopDashboardNavigation() {
                       }}
                     >
                       <Icon className="size-5 shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>
                     </Link>
                   )
                 })}
@@ -265,8 +270,8 @@ export function DesktopDashboardNavigation() {
           >
             <User className="size-5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">Profile &amp; settings</span>
-              <span className="mt-0.5 block truncate text-sm text-[color:var(--terminal-graphite-muted)]">Personal details and security</span>
+              <span className="block truncate text-sm font-semibold">{t("profileSettings")}</span>
+              <span className="mt-0.5 block truncate text-sm text-[color:var(--terminal-graphite-muted)]">{t("personalSecurity")}</span>
             </span>
           </Link>
         </div>

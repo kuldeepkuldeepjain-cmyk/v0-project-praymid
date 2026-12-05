@@ -39,6 +39,8 @@ import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
 import { ParticipantDashboardHero } from "@/components/participant-dashboard-hero"
 import { ParticipantTradingInvitation } from "@/components/participant-trading-invitation"
 import { ParticipantAndroidDownload } from "@/components/participant-android-download"
+import { ParticipantLanguageSwitch } from "@/components/participant-language-switch"
+import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
 
 interface ParticipantOnboardingDashboardProps {
   displayName: string
@@ -76,12 +78,12 @@ function formatDashboardCount(value: number) {
 }
 
 const shortcuts = [
-  { href: "/participant/dashboard/activity", icon: Activity, label: "Activity", detail: "Transactions and account events" },
-  { href: "/participant/dashboard/payout", icon: ArrowDownToLine, label: "Payouts", detail: "Request and track withdrawals" },
-  { href: "/participant/dashboard/profile", icon: UserRound, label: "Profile", detail: "Identity and account details" },
-  { href: "/participant/dashboard/refer", icon: Gift, label: "Referrals", detail: "Invite traders and view rewards" },
-  { href: "/participant/dashboard/predict", icon: Compass, label: "Predictions", detail: "Review market opportunities" },
-]
+  { href: "/participant/dashboard/activity", icon: Activity, label: "activity", detail: "activityDetail" },
+  { href: "/participant/dashboard/payout", icon: ArrowDownToLine, label: "payouts", detail: "payoutsDetail" },
+  { href: "/participant/dashboard/profile", icon: UserRound, label: "profile", detail: "profileDetail" },
+  { href: "/participant/dashboard/refer", icon: Gift, label: "referrals", detail: "referralsDetail" },
+  { href: "/participant/dashboard/predict", icon: Compass, label: "predictions", detail: "predictionsDetail" },
+] as const
 
 export function ParticipantOnboardingDashboard({
   displayName,
@@ -104,27 +106,30 @@ export function ParticipantOnboardingDashboard({
   onRefresh,
   isRefreshing,
 }: ParticipantOnboardingDashboardProps) {
+  const language = useDashboardLanguage()
+  const t = (key: Parameters<typeof dashboardText>[1], values?: Record<string, string>) => dashboardText(language, key, values)
   const [balancesVisible, setBalancesVisible] = useState(true)
   const money = (value: number) => balancesVisible ? formatDashboardCurrency(value) : "••••••"
   const hasFundedWallet = accountBalance > 0
   const readinessScore = Math.round(((isVerified ? 1 : 0) + (hasFundedWallet ? 1 : 0) + 1) / 3 * 100)
   const metrics = [
-    { label: "Total earnings", value: money(totalEarnings), detail: "Recorded rewards and realized trade P&L", icon: Sparkles, href: "/participant/dashboard/activity" },
-    { label: "Executed trades", value: formatDashboardCount(tradeCount), detail: "Open trading terminal", icon: ChartCandlestick, href: "/participant/dashboard?view=terminal" },
-    { label: "Referral network", value: formatDashboardCount(referralCount), detail: `${money(referralEarnings)} earned`, icon: Gift, href: "/participant/dashboard/refer" },
-    { label: "Bonus balance", value: money(bonusBalance), detail: "Promotional funds", icon: Wallet, href: "/participant/dashboard/activity" },
+    { label: t("totalEarnings"), value: money(totalEarnings), detail: t("earningsDetail"), icon: Sparkles, href: "/participant/dashboard/activity" },
+    { label: t("executedTrades"), value: formatDashboardCount(tradeCount), detail: t("openTerminal"), icon: ChartCandlestick, href: "/participant/dashboard?view=terminal" },
+    { label: t("referralNetwork"), value: formatDashboardCount(referralCount), detail: t("earned", { value: money(referralEarnings) }), icon: Gift, href: "/participant/dashboard/refer" },
+    { label: t("bonusBalance"), value: money(bonusBalance), detail: t("promotionalFunds"), icon: Wallet, href: "/participant/dashboard/activity" },
   ]
 
   return (
-    <div className="participant-home-workspace participant-command-workspace mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 font-sans sm:px-5 md:gap-6 md:px-7 md:py-8">
+    <div dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="participant-home-workspace participant-command-workspace mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 font-sans sm:px-5 md:gap-6 md:px-7 md:py-8">
       <header className="participant-command-intro">
         <div className="min-w-0">
-          <p className="participant-home-eyebrow">Participant command center</p>
-          <h1 className="mt-1 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Welcome back, {displayName}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Monitor your capital, review performance, and move directly to the tools you use most.</p>
+          <p className="participant-home-eyebrow">{t("commandCenter")}</p>
+          <h1 className="mt-1 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("welcome", { name: displayName })}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("intro")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={accountStatus !== "Active" ? "destructive" : "secondary"}>{accountStatus}</Badge>
+          <ParticipantLanguageSwitch />
+          <Badge variant={accountStatus !== "Active" ? "destructive" : "secondary"}>{t(accountStatus === "Active" ? "active" : accountStatus === "Frozen" ? "frozen" : "breached")}</Badge>
           <Badge asChild variant="outline">
             <Link href="/participant/dashboard/profile">
               {isVerified ? <BadgeCheck data-icon="inline-start" aria-hidden="true" /> : <ShieldCheck data-icon="inline-start" aria-hidden="true" />}
@@ -140,30 +145,30 @@ export function ParticipantOnboardingDashboard({
         <Card className="participant-command-wallet">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <Wallet className="size-4" aria-hidden="true" /> Available balance
+              <Wallet className="size-4" aria-hidden="true" /> {t("availableBalance")}
             </CardTitle>
             <CardAction>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={balancesVisible ? "Hide account balances" : "Show account balances"} aria-pressed={!balancesVisible} onClick={() => setBalancesVisible(!balancesVisible)}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t(balancesVisible ? "hideBalances" : "showBalances")} aria-pressed={!balancesVisible} onClick={() => setBalancesVisible(!balancesVisible)}>
                 {balancesVisible ? <Eye /> : <EyeOff />}
               </Button>
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             <div className="min-w-0">
-              <p className="participant-command-balance font-mono" aria-label={balancesVisible ? `Account balance ${formatDashboardCurrency(accountBalance)}` : "Account balance hidden"}>{money(accountBalance)}</p>
+              <p className="participant-command-balance font-mono" aria-label={balancesVisible ? t("accountBalance", { value: formatDashboardCurrency(accountBalance) }) : t("hiddenBalance")}>{money(accountBalance)}</p>
               {balanceResetReason && <p role="status" className="mt-3 text-pretty text-sm leading-6 text-muted-foreground">{balanceResetReason}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{accountType} account</Badge>
-                <span className="text-xs text-muted-foreground">USDT wallet</span>
+                <Badge variant="secondary">{t(accountType === "Funded" ? "fundedAccount" : "standardAccount")}</Badge>
+                <span className="text-xs text-muted-foreground">{t("usdtWallet")}</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="lg" onClick={onAddFunds} className="rounded-xl"><Plus data-icon="inline-start" /> Add funds</Button>
-              <Button asChild variant="outline" size="lg" className="rounded-xl"><Link href="/participant/dashboard/payout">Withdraw <ArrowUpRight data-icon="inline-end" /></Link></Button>
+              <Button type="button" size="lg" onClick={onAddFunds} className="rounded-xl"><Plus data-icon="inline-start" /> {t("addFunds")}</Button>
+              <Button asChild variant="outline" size="lg" className="rounded-xl"><Link href="/participant/dashboard/payout">{t("withdraw")} <ArrowUpRight data-icon="inline-end" /></Link></Button>
             </div>
           </CardContent>
           <CardFooter className="justify-between border-t pr-20 text-xs text-muted-foreground sm:pr-6">
-            <span>Bonus funds</span>
+            <span>{t("bonusFunds")}</span>
             <span className="font-mono text-foreground">{money(bonusBalance)}</span>
           </CardFooter>
         </Card>
@@ -176,12 +181,12 @@ export function ParticipantOnboardingDashboard({
       )}
       <ParticipantSessionAtlas />
 
-      <section aria-label="Performance overview" className="flex flex-col gap-3">
+      <section aria-label={t("performance")} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-foreground">Performance overview</h2>
-          <Button type="button" variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label="Refresh performance overview">
+          <h2 className="text-sm font-semibold text-foreground">{t("performance")}</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label={`${t("refresh")} ${t("performance")}`}>
             <RefreshCw data-icon="inline-start" className={isRefreshing ? "animate-spin" : undefined} aria-hidden="true" />
-            Refresh
+            {t("refresh")}
           </Button>
         </div>
         <div className="participant-command-metrics" aria-live="polite">
@@ -207,28 +212,28 @@ export function ParticipantOnboardingDashboard({
       <div className="participant-command-grid">
         <Card className="participant-command-actions">
           <CardHeader>
-            <CardTitle>Quick actions</CardTitle>
-            <CardDescription>Move from overview to execution without searching through menus.</CardDescription>
+            <CardTitle>{t("quickActions")}</CardTitle>
+            <CardDescription>{t("quickDescription")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2">
             <button type="button" onClick={onExploreTerminal} className="participant-command-action group">
               <span className="participant-command-icon"><ChartCandlestick className="size-5" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><strong>Trading terminal</strong><small>Charts, orders, and positions</small></span>
+              <span className="min-w-0 flex-1"><strong>{t("terminal")}</strong><small>{t("chartsOrders")}</small></span>
               <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
             <button type="button" onClick={onAddFunds} className="participant-command-action group">
               <span className="participant-command-icon"><Plus className="size-5" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><strong>Add funds</strong><small>Choose a secure payment route</small></span>
+              <span className="min-w-0 flex-1"><strong>{t("addFunds")}</strong><small>{t("paymentRoute")}</small></span>
               <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             </button>
             <Link href="/participant/dashboard/payout" className="participant-command-action group">
               <span className="participant-command-icon"><ArrowDownToLine className="size-5" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><strong>Request payout</strong><small>Withdraw and track status</small></span>
+              <span className="min-w-0 flex-1"><strong>{t("requestPayout")}</strong><small>{t("withdrawTrack")}</small></span>
               <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
             <Link href="/participant/dashboard/predict" className="participant-command-action group participant-command-action-featured">
               <span className="participant-command-icon"><Compass className="size-5" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><strong>Market predictions</strong><small>Explore upcoming opportunities</small></span>
+              <span className="min-w-0 flex-1"><strong>{t("marketPredictions")}</strong><small>{t("opportunities")}</small></span>
               <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
           </CardContent>
@@ -236,28 +241,28 @@ export function ParticipantOnboardingDashboard({
 
         <Card className="participant-command-readiness">
           <CardHeader>
-            <CardTitle>Account readiness</CardTitle>
-            <CardDescription>Complete the essentials for uninterrupted funding and payouts.</CardDescription>
+            <CardTitle>{t("readiness")}</CardTitle>
+            <CardDescription>{t("readinessDescription")}</CardDescription>
             <CardAction><Badge variant="secondary">{readinessScore}%</Badge></CardAction>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            <Progress value={readinessScore} aria-label={`Account readiness ${readinessScore}%`} />
+            <Progress value={readinessScore} aria-label={`${t("readiness")} ${readinessScore}%`} />
             <div className="flex flex-col gap-1">
               <Link href="/participant/dashboard/profile" className="participant-command-check">
                 {isVerified ? <CheckCircle2 className="size-4 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />}
-                <span><strong>Identity verification</strong><small>{isVerified ? "Completed" : "Action required"}</small></span>
+                <span><strong>{t("identity")}</strong><small>{t(isVerified ? "completed" : "actionRequired")}</small></span>
                 <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </Link>
               <Separator />
               <button type="button" onClick={onAddFunds} className="participant-command-check text-left">
                 {hasFundedWallet ? <CheckCircle2 className="size-4 text-primary" aria-hidden="true" /> : <Wallet className="size-4 text-muted-foreground" aria-hidden="true" />}
-                <span><strong>Trading capital</strong><small>{hasFundedWallet ? "Wallet funded" : "Add funds when ready"}</small></span>
+                <span><strong>{t("tradingCapital")}</strong><small>{t(hasFundedWallet ? "walletFunded" : "addWhenReady")}</small></span>
                 <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </button>
               <Separator />
               <button type="button" onClick={onExploreTerminal} className="participant-command-check text-left">
                 <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
-                <span><strong>Trading workspace</strong><small>Terminal available</small></span>
+                <span><strong>{t("tradingWorkspace")}</strong><small>{t("terminalAvailable")}</small></span>
                 <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </button>
             </div>
@@ -267,27 +272,27 @@ export function ParticipantOnboardingDashboard({
 
       <section aria-labelledby="dashboard-shortcuts-title" className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
-          <div><p className="participant-home-eyebrow">Workspace</p><h2 id="dashboard-shortcuts-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">Everything in reach</h2></div>
-          <span className="hidden text-xs text-muted-foreground sm:inline">Frequently used pages</span>
+          <div><p className="participant-home-eyebrow">{t("workspace")}</p><h2 id="dashboard-shortcuts-title" className="mt-1 text-lg font-semibold tracking-tight text-foreground">{t("everything")}</h2></div>
+          <span className="hidden text-xs text-muted-foreground sm:inline">{t("frequentPages")}</span>
         </div>
         <div className="participant-command-shortcuts">
           {shortcuts.map(({ href, icon: Icon, label, detail }) => (
             <Link key={href} href={href} className="participant-command-shortcut group">
               <span className="participant-command-icon"><Icon className="size-5" aria-hidden="true" /></span>
-              <span className="min-w-0 flex-1"><strong>{label}</strong><small>{detail}</small></span>
+              <span className="min-w-0 flex-1"><strong>{t(label)}</strong><small>{t(detail)}</small></span>
               <span className="participant-command-shortcut-arrow" aria-hidden="true"><ArrowUpRight /></span>
             </Link>
           ))}
           <button type="button" onClick={onHelp} className="participant-command-shortcut group text-left">
             <span className="participant-command-icon"><CircleHelp className="size-5" aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><strong>Help center</strong><small>Get support and guidance</small></span>
+            <span className="min-w-0 flex-1"><strong>{t("helpCenter")}</strong><small>{t("helpDetail")}</small></span>
             <span className="participant-command-shortcut-arrow" aria-hidden="true"><ArrowUpRight /></span>
           </button>
         </div>
       </section>
 
       <footer className="flex flex-col gap-2 border-t border-border pt-5 text-xs leading-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <p>Trading involves risk. Review your limits before opening a position.</p>
+        <p>{t("riskNote")}</p>
         {email && <span className="max-w-full truncate" title={email}>{email}</span>}
       </footer>
     </div>
