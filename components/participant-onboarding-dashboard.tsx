@@ -36,8 +36,7 @@ import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import { DashboardFundingPreview } from "@/components/dashboard-funding-preview"
 import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
-import { ParticipantDashboardHero } from "@/components/participant-dashboard-hero"
-import { ParticipantTradingInvitation } from "@/components/participant-trading-invitation"
+import { ParticipantMarketOverview } from "@/components/participant-trading-invitation"
 import { ParticipantAndroidDownload } from "@/components/participant-android-download"
 import { ParticipantLanguageSwitch } from "@/components/participant-language-switch"
 import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
@@ -123,8 +122,8 @@ export function ParticipantOnboardingDashboard({
     <div dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="participant-home-workspace participant-command-workspace mx-auto flex w-full max-w-7xl flex-col gap-5 px-3 py-5 font-sans sm:px-5 md:gap-6 md:px-7 md:py-8">
       <header className="participant-command-intro">
         <div className="min-w-0">
-          <p className="participant-home-eyebrow">{t("commandCenter")}</p>
-          <h1 className="mt-1 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("welcome", { name: displayName })}</h1>
+          <p className="participant-command-label">ELITEFUND / {t("commandCenter")}</p>
+          <h1 className="mt-2 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("welcome", { name: displayName })}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("intro")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -142,46 +141,44 @@ export function ParticipantOnboardingDashboard({
       </header>
 
       <div className="participant-command-top-grid">
-        <ParticipantDashboardHero displayName={displayName} onExploreTerminal={onExploreTerminal} />
-
         <Card className="participant-command-wallet">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <Wallet className="size-4" aria-hidden="true" /> {t("availableBalance")}
-            </CardTitle>
+            <div className="flex flex-col gap-1">
+              <p className="participant-command-label">ACCOUNT OVERVIEW / USD</p>
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
+                <Wallet className="size-5 text-primary" aria-hidden="true" /> {t("availableBalance")}
+              </CardTitle>
+            </div>
             <CardAction>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t(balancesVisible ? "hideBalances" : "showBalances")} aria-pressed={!balancesVisible} onClick={() => setBalancesVisible(!balancesVisible)}>
                 {balancesVisible ? <Eye /> : <EyeOff />}
               </Button>
             </CardAction>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
+          <CardContent className="flex flex-1 flex-col justify-between gap-6">
             <div className="min-w-0">
               <p className="participant-command-balance font-mono" aria-label={balancesVisible ? t("accountBalance", { value: formatDashboardCurrency(accountBalance) }) : t("hiddenBalance")}>{money(accountBalance)}</p>
-              {balanceResetReason && <p role="status" className="mt-3 text-pretty text-sm leading-6 text-muted-foreground">{balanceResetReason}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{t(accountType === "Funded" ? "fundedAccount" : "standardAccount")}</Badge>
                 <span className="text-xs text-muted-foreground">{t("usdtWallet")}</span>
               </div>
+              {balanceResetReason && <p role="status" className="mt-4 text-pretty text-sm leading-6 text-muted-foreground">{balanceResetReason}</p>}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" size="lg" onClick={onAddFunds} className="rounded-xl"><Plus data-icon="inline-start" /> {t("addFunds")}</Button>
-              <Button asChild variant="outline" size="lg" className="rounded-xl"><Link href="/participant/dashboard/payout">{t("withdraw")} <ArrowUpRight data-icon="inline-end" /></Link></Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="lg" onClick={onExploreTerminal}><ChartCandlestick data-icon="inline-start" aria-hidden="true" />{t("openTerminal")}</Button>
+              <Button type="button" size="lg" variant="outline" onClick={onAddFunds}><Plus data-icon="inline-start" aria-hidden="true" />{t("addFunds")}</Button>
+              <Button asChild variant="ghost" size="lg"><Link href="/participant/dashboard/payout">{t("withdraw")} <ArrowUpRight data-icon="inline-end" aria-hidden="true" /></Link></Button>
             </div>
           </CardContent>
-          <CardFooter className="justify-between border-t pr-20 text-xs text-muted-foreground sm:pr-6">
+          <CardFooter className="justify-between gap-3 border-t text-xs text-muted-foreground">
             <span>{t("bonusFunds")}</span>
-            <span className="font-mono text-foreground">{money(bonusBalance)}</span>
+            <span className="font-mono text-sm font-medium tabular-nums text-foreground">{money(bonusBalance)}</span>
           </CardFooter>
         </Card>
+        <ParticipantMarketOverview onExploreTerminal={onExploreTerminal} />
       </div>
 
-      <ParticipantTradingInvitation onExploreTerminal={onExploreTerminal} />
-      <ParticipantAndroidDownload />
-      {accountType === "Standard" && accountStatus === "Active" && (
-        <DashboardFundingPreview balance={accountBalance} visible={balancesVisible} />
-      )}
-      <ParticipantSessionAtlas />
+      {accountNotice}
 
       <section aria-label={t("performance")} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
@@ -208,8 +205,6 @@ export function ParticipantOnboardingDashboard({
           ))}
         </div>
       </section>
-
-      {accountNotice}
 
       <div className="participant-command-grid">
         <Card className="participant-command-actions">
@@ -291,6 +286,18 @@ export function ParticipantOnboardingDashboard({
             <span className="participant-command-shortcut-arrow" aria-hidden="true"><ArrowUpRight /></span>
           </button>
         </div>
+      </section>
+
+      <section aria-label="More from your workspace" className="flex flex-col gap-4 border-t border-border pt-6">
+        <div>
+          <p className="participant-command-label">BEYOND THE OVERVIEW</p>
+          <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">Explore your trading workspace</h2>
+        </div>
+        <ParticipantSessionAtlas />
+        {accountType === "Standard" && accountStatus === "Active" && (
+          <DashboardFundingPreview balance={accountBalance} visible={balancesVisible} />
+        )}
+        <ParticipantAndroidDownload />
       </section>
 
       <footer className="flex flex-col gap-2 border-t border-border pt-5 text-xs leading-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">

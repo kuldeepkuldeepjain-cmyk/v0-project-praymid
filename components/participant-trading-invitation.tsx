@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import useSWR from "swr"
 import { ArrowUpRight, ChartCandlestick } from "lucide-react"
@@ -14,12 +15,87 @@ const WATCHLIST = [
   { symbol: "BTC/USD", label: "Crypto" },
 ] as const
 
+const FOREX_WATCHLIST = [
+  { symbol: "EUR/USD", label: "Euro / US dollar" },
+  { symbol: "GBP/USD", label: "Pound / US dollar" },
+  { symbol: "USD/JPY", label: "US dollar / Yen" },
+  { symbol: "XAU/USD", label: "Gold / US dollar" },
+] as const
+
+function useMarketClock() {
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    const initialTick = window.setTimeout(tick, 0)
+    const interval = window.setInterval(tick, 5_000)
+    return () => {
+      window.clearTimeout(initialTick)
+      window.clearInterval(interval)
+    }
+  }, [])
+  return now
+}
+
+export function ParticipantMarketOverview({ onExploreTerminal }: { onExploreTerminal: () => void }) {
+  const { data, error, isLoading } = useSWR("/api/forex/rates", fetchMarketRates, {
+    refreshInterval: 5_000,
+    revalidateOnFocus: true,
+  })
+  const now = useMarketClock()
+  const feedFresh = Boolean(now && data && !error && Number.isFinite(data.ts) && now - data.ts < 15_000)
+  const liveSources = new Set(["tiingo", "twelve-data", "yahoo", "gold-api"])
+  const hasLiveQuotes = feedFresh && FOREX_WATCHLIST.some(({ symbol }) => liveSources.has(data?.sources[symbol] ?? ""))
+  const status = isLoading && !data ? "Connecting" : hasLiveQuotes ? "Live feed" : data ? "Last available" : "Unavailable"
+
+  return (
+    <section aria-labelledby="participant-market-title" className="participant-command-market flex min-w-0 flex-col rounded-2xl border border-border bg-card text-card-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-5 sm:px-6">
+        <div className="flex flex-col gap-1">
+          <p className="participant-command-label">MARKET INTELLIGENCE / FX &amp; MORE</p>
+          <h2 id="participant-market-title" className="text-lg font-semibold tracking-tight text-foreground">Market watch</h2>
+          <p className="text-sm text-muted-foreground">A pulse on the instruments you follow.</p>
+        </div>
+        <span role="status" className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
+          <span className={hasLiveQuotes ? "size-1.5 rounded-full bg-[var(--terminal-graphite-positive)]" : "size-1.5 rounded-full bg-muted-foreground"} aria-hidden="true" />
+          {status}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col justify-center px-5 sm:px-6" aria-label="Latest market quotes">
+        {FOREX_WATCHLIST.map(({ symbol, label }) => {
+          const quote = data?.rates[symbol]
+          const valid = quote && Number.isFinite(quote.mid) && quote.mid > 0 && Number.isFinite(quote.change)
+          const current = feedFresh && liveSources.has(data?.sources[symbol] ?? "")
+          return (
+            <div key={symbol} className="flex min-w-0 items-center justify-between gap-3 border-b border-border py-4 last:border-b-0">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs font-bold text-primary" aria-hidden="true">{symbol.split("/")[0]}</span>
+                <div className="min-w-0"><strong className="block font-mono text-sm font-semibold text-foreground">{symbol}</strong><span className="text-xs text-muted-foreground">{label}</span></div>
+              </div>
+              <div className="min-w-0 text-right">
+                <strong className="block font-mono text-sm font-semibold tabular-nums text-foreground sm:text-base">{valid ? quote.mid.toLocaleString("en-US", { minimumFractionDigits: decimals(symbol), maximumFractionDigits: decimals(symbol) }) : "—"}</strong>
+                <span className={`block font-mono text-xs tabular-nums ${valid && current ? quote.change >= 0 ? "text-[var(--terminal-graphite-positive)]" : "text-[var(--terminal-graphite-negative)]" : "text-muted-foreground"}`}>
+                  {valid && current ? `${quote.change >= 0 ? "+" : ""}${quote.change.toFixed(2)}%` : valid ? "Last known" : "No quote"}
+                </span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 sm:px-6">
+        <p className="text-xs leading-5 text-muted-foreground">Provider quotes may be delayed. Not an execution price.</p>
+        <Button type="button" variant="outline" size="sm" onClick={onExploreTerminal}>Open terminal <ArrowUpRight data-icon="inline-end" aria-hidden="true" /></Button>
+      </div>
+    </section>
+  )
+}
+
 export function ParticipantTradingInvitation({ onExploreTerminal }: { onExploreTerminal: () => void }) {
   const { data, error, isLoading } = useSWR("/api/forex/rates", fetchMarketRates, {
     refreshInterval: 5_000,
     revalidateOnFocus: true,
   })
-  const feedFresh = Boolean(data && !error && Number.isFinite(data.ts) && Date.now() - data.ts < 15_000)
+  const now = useMarketClock()
+  const feedFresh = Boolean(now && data && !error && Number.isFinite(data.ts) && now - data.ts < 15_000)
 
   return (
     <section aria-labelledby="market-invitation-title" className="overflow-hidden rounded-3xl border border-[var(--terminal-graphite-border)] bg-[var(--terminal-graphite-surface)] text-[var(--terminal-graphite-text)] shadow-xl">
