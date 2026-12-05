@@ -1517,7 +1517,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const normalizedKycStatus = kycStatus.trim().toLowerCase()
   const isAccountKycVerified = kycVerified || ["approved", "verified", "complete", "completed"].includes(normalizedKycStatus)
   const isAccountKycPending = ["pending", "submitted", "in_review", "under_review"].includes(normalizedKycStatus)
-  const accountKycLabel = isAccountKycVerified ? "Verified" : isAccountKycPending ? "In review" : normalizedKycStatus === "rejected" ? "Action needed" : "Not submitted"
+  const accountKycLabel = isAccountKycVerified ? "Approved" : isAccountKycPending ? "In review" : normalizedKycStatus === "rejected" ? "Action needed" : ""
   const accountKycTone = isAccountKycVerified ? "is-verified" : isAccountKycPending ? "is-pending" : "is-needed"
   // ── State ─────────────��─────────────────────────────��─�������──────────────�����������������������������───
   const [pairs, setPairs]             = useState<ForexPair[]>([])
@@ -3622,10 +3622,12 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
               <span>Account type</span>
               <strong>{isChallengeAccount ? "Challenge account" : isFundedAccount ? "Funded account" : "Live account"}</strong>
             </div>
-            <div className={`mobile-account-detail ${accountKycTone}`}>
-              <span>KYC status</span>
-              <strong>{accountKycLabel}</strong>
-            </div>
+            {accountKycLabel && (
+              <div className={`mobile-account-detail ${accountKycTone}`}>
+                <span>KYC status</span>
+                <strong>{accountKycLabel}</strong>
+              </div>
+            )}
             <div className="mobile-account-detail mobile-account-balance">
               <span>Wallet balance</span>
               <strong>${walletBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>

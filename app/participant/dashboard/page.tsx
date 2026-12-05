@@ -41,6 +41,7 @@ import { ChallengeStatusCard } from "@/components/challenge-status-card"
 import { ChallengeFundedUpgradeStrip } from "@/components/challenge-funded-upgrade-strip"
 import { ParticipantLanguageSwitch } from "@/components/participant-language-switch"
 import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
+import { verificationState, type IdentityVerification } from "@/lib/participant-profile"
 import type { CoachLaunch } from "@/lib/trade-coach"
 
 
@@ -1585,6 +1586,16 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     } catch {}
   }
 
+  const { data: kycData, mutate: refreshKycData } = useSWR<{ success: boolean; verification: IdentityVerification | null }>(
+    mounted && participantData?.id && isParticipantAuthenticated() ? ["/api/participant/kyc", participantData.id] : null,
+    async ([url]: [string, string]) => {
+      const response = await participantFetch(url, { cache: "no-store" })
+      if (!response.ok) throw new Error("Unable to load verification status")
+      return response.json()
+    },
+    { refreshInterval: 30_000, revalidateOnFocus: true },
+  )
+
   const { mutate: refreshParticipantData, isValidating: isRefreshingDashboard, error: dashboardError } = useSWR(
     mounted && isParticipantAuthenticated()
       ? ["/api/participant/me", localStorage.getItem("participant_email") || sessionStorage.getItem("participant_email")]
@@ -1680,11 +1691,11 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
   }
 
   const displayName = participantData.username || participantData.email?.split("@")[0] || "User"
-  const rawKycStatus = String(participantData.kyc_status ?? participantData.verification_status ?? "").trim().toLowerCase()
-  const isKycVerified = Boolean(participantData.kyc_verified) || rawKycStatus === "approved"
-  const isKycInReview = ["pending", "submitted", "in_review", "under_review"].includes(rawKycStatus)
-  const kycStatusLabel = isKycVerified ? "Verified" : isKycInReview ? "In review" : rawKycStatus === "rejected" ? "Action needed" : "Not submitted"
-  const kycStatusTone = isKycVerified ? "is-verified" : isKycInReview ? "is-pending" : "is-needed"
+  const rawKycStatus = kycData?.verification?.status ?? ""
+  const kycState = verificationState(rawKycStatus)
+  const isKycVerified = kycState === "verified"
+  const kycStatusLabel = isKycVerified ? "Approved" : kycState === "review" ? "In review" : kycState === "rejected" ? "Action needed" : ""
+  const kycStatusTone = isKycVerified ? "is-verified" : kycState === "review" ? "is-pending" : "is-needed"
   const fundedInitialBalance = Number(participantData.funded_initial_balance) || fundedBaseAmount
   const fundedEquity = accountBreach ? 0 : Number(terminalStats.equity) || walletBalance
   const fundedDrawdownSnapshot = getFundedDrawdownSnapshot(
@@ -1972,7 +1983,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
           setShowTopUpModal(true)
         }}
         onHelp={() => setIsChatOpen(true)}
-        onRefresh={() => { void refreshParticipantData() }}
+                onRefresh={() => { void refreshParticipantData(); void refreshKycData() }}
         isRefreshing={isRefreshingDashboard}
               />
               </>
@@ -2308,10 +2319,12 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                   <span>Account type</span>
                   <strong>{isChallengeAccount ? "Challenge Account" : isFundedAccount ? "Funded Account" : "Normal Account"}</strong>
                 </div>
-                <div className={`elite-terminal-account-detail elite-terminal-kyc-status ${kycStatusTone}`}>
-                  <span>KYC status</span>
-                  <strong>{kycStatusLabel}</strong>
-                </div>
+                {kycStatusLabel && (
+                  <div className={`elite-terminal-account-detail elite-terminal-kyc-status ${kycStatusTone}`}>
+                    <span>KYC status</span>
+                    <strong>{kycStatusLabel}</strong>
+                  </div>
+                )}
               </div>
             </Link>
 

@@ -130,12 +130,14 @@ export function ParticipantOnboardingDashboard({
         <div className="flex flex-wrap items-center gap-2">
           <ParticipantLanguageSwitch />
           <Badge variant={accountStatus !== "Active" ? "destructive" : "secondary"}>{t(accountStatus === "Active" ? "active" : accountStatus === "Frozen" ? "frozen" : "breached")}</Badge>
-          <Badge asChild variant="outline">
-            <Link href="/participant/dashboard/profile">
-              {isVerified ? <BadgeCheck data-icon="inline-start" aria-hidden="true" /> : <ShieldCheck data-icon="inline-start" aria-hidden="true" />}
-              {verificationStatus}
-            </Link>
-          </Badge>
+          {verificationStatus && (
+            <Badge asChild variant="outline">
+              <Link href="/participant/dashboard/profile?tab=verification">
+                {isVerified ? <BadgeCheck data-icon="inline-start" aria-hidden="true" /> : <ShieldCheck data-icon="inline-start" aria-hidden="true" />}
+                {verificationStatus}
+              </Link>
+            </Badge>
+          )}
         </div>
       </header>
 
