@@ -1,7 +1,7 @@
 {
   "crons": [
     { "path": "/api/cron/challenge-close", "schedule": "0 0 * * *" },
-    { "path": "/api/cron/funded-risk", "schedule": "* * * * *" },
+    { "path": "/api/cron/funded-risk", "schedule": "15 0 * * *" },
     { "path": "/api/cron/prediction-settle", "schedule": "0 1 * * *" }
   ]
 }
