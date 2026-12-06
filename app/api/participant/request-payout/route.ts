@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const email = auth.email.toLowerCase().trim()
-    const payouts = await query(
+    const [payouts, restriction] = await Promise.all([query(
       `SELECT id, amount, status, wallet_address, created_at,
               payout_method, transaction_hash, admin_notes,
               matched_contribution_id, matched_at, processed_at,
@@ -21,9 +21,9 @@ export async function GET(request: NextRequest) {
        WHERE LOWER(participant_email) = $1
        ORDER BY created_at DESC`,
       [email],
-    )
+    ), getActiveRestriction(email, "withdrawal")])
 
-    return NextResponse.json({ success: true, payouts })
+    return NextResponse.json({ success: true, payouts, withdrawalReview: restriction?.reasonCode === "challenge_passed_admin_review_24h" ? "Under Admin review. Please wait for 24 hours." : null })
   } catch {
     return NextResponse.json({ success: false, error: "Failed to fetch payout history" }, { status: 500 })
   }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     const restriction = await getActiveRestriction(email, "withdrawal")
     if (restriction) {
       await recordSecurityEvent({ eventType: "withdrawal_blocked_restriction", actorType: "participant", actorEmail: email, request, riskScore: 100, metadata: { restrictionType: restriction.restrictionType } })
-      return NextResponse.json({ success: false, error: "Withdrawals are temporarily held while your account is under security review." }, { status: 403 })
+      return NextResponse.json({ success: false, error: restriction.reasonCode === "challenge_passed_admin_review_24h" ? "Under Admin review. Please wait for 24 hours." : "Withdrawals are temporarily held while your account is under security review." }, { status: 403 })
     }
     const amount = Number(body.amount)
     const walletAddress = String(body.bep20_address || body.wallet_address || "").trim()
