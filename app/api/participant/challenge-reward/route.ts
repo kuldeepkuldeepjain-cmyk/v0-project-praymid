@@ -3,6 +3,7 @@ import { requireParticipantSession } from "@/lib/auth-middleware"
 import { getPool, withTransaction } from "@/lib/db"
 import { getChallengePlan, getChallengeRewardAmount } from "@/lib/challenge-account"
 import { enforceRateLimit, getActiveRestriction, getSecurityContext } from "@/lib/security"
+import { getAdminReviewWithdrawalHold } from "@/lib/withdrawal-holds"
 
 const validNetworks = new Set(["BEP20", "ERC20", "TRC20"])
 
@@ -12,6 +13,11 @@ export async function POST(request: NextRequest) {
 
   const rate = await enforceRateLimit("withdrawal", `challenge-reward:${auth.participantId}:${getSecurityContext(request).ipAddress || "unknown"}`)
   if (!rate.allowed) return NextResponse.json({ success: false, message: "Too many requests. Try again shortly." }, { status: 429 })
+
+  const adminReviewHold = getAdminReviewWithdrawalHold(auth.email)
+  if (adminReviewHold) {
+    return NextResponse.json({ success: false, message: adminReviewHold, error: adminReviewHold }, { status: 403 })
+  }
 
   try {
     const body = await request.json()
