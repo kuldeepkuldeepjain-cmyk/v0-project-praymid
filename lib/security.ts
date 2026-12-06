@@ -194,7 +194,7 @@ export async function getActiveRestriction(email: string, type: "login" | "tradi
   const db = getPool()
   if (!db) return null
   const result = await db.query(
-    `SELECT reason_code, restriction_type FROM account_restrictions
+    `SELECT reason_code AS "reasonCode", restriction_type AS "restrictionType" FROM account_restrictions
      WHERE LOWER(TRIM(participant_email::text)) = LOWER(TRIM($1::text))
        AND status = 'active'
        AND (restriction_type::text = $2::text OR restriction_type::text = 'full_account')

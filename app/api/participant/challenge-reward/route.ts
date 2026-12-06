@@ -23,8 +23,9 @@ export async function POST(request: NextRequest) {
     if (!validNetworks.has(network) || !addressIsValid) {
       return NextResponse.json({ success: false, message: "Enter a valid wallet address for the selected network." }, { status: 400 })
     }
-    if (await getActiveRestriction(auth.email, "withdrawal")) {
-      return NextResponse.json({ success: false, message: "Your account is under withdrawal review." }, { status: 403 })
+    const restriction = await getActiveRestriction(auth.email, "withdrawal")
+    if (restriction) {
+      return NextResponse.json({ success: false, message: restriction.reasonCode === "challenge_passed_admin_review_24h" ? "Under Admin review. Please wait for 24 hours." : "Your account is under withdrawal review." }, { status: 403 })
     }
     const db = getPool()
     if (!db) return NextResponse.json({ success: false, message: "Database unavailable." }, { status: 500 })

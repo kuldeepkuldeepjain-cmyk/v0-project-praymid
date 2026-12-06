@@ -31,6 +31,7 @@ export default function PayoutPage() {
   const [participantData, setParticipantData] = useState<any>(null)
   const [isWithdrawing, setIsWithdrawing] = useState(false)
   const [payoutHistory, setPayoutHistory] = useState<PayoutRecord[]>([])
+  const [withdrawalReview, setWithdrawalReview] = useState<string | null>(null)
   const [showPayoutDialog, setShowPayoutDialog] = useState(false)
   const [bep20Address, setBep20Address] = useState("")
   const [upiId, setUpiId] = useState("")
@@ -81,9 +82,7 @@ export default function PayoutPage() {
         const histRes = await participantFetch(`/api/participant/request-payout?email=${encodeURIComponent(parsedData.email)}`)
         const histJson = await histRes.json()
         if (histJson.payouts) setPayoutHistory(histJson.payouts)
-
-
-
+        setWithdrawalReview(histJson.withdrawalReview || null)
       } catch {}
     }
 
@@ -100,6 +99,10 @@ export default function PayoutPage() {
   const selectedNetworkConfig = PAYOUT_NETWORKS.find((n) => n.id === selectedNetwork) ?? PAYOUT_NETWORKS[0]
 
   const handleRequestWithdrawal = () => {
+    if (withdrawalReview) {
+      toast({ title: "Withdrawal unavailable", description: withdrawalReview, variant: "destructive" })
+      return
+    }
     if (isFrozenFundedAccount) {
       setShowTopUpModal(true)
       return
@@ -154,6 +157,10 @@ export default function PayoutPage() {
   }
 
   const handleWithdrawal = async () => {
+    if (withdrawalReview) {
+      toast({ title: "Withdrawal unavailable", description: withdrawalReview, variant: "destructive" })
+      return
+    }
     if (isFrozenFundedAccount) {
       setShowTopUpModal(true)
       return
@@ -313,8 +320,8 @@ export default function PayoutPage() {
   const amountAfterFee = Math.max(0, withdrawalAmount - networkFee)
 
   const canWithdraw = isFundedAccount
-    ? maximumFundedPayout > 0 && !hasActivePayout
-    : enteredAmount >= MIN_WITHDRAWAL && walletBalance >= enteredAmount && !hasActivePayout
+    ? maximumFundedPayout > 0 && !hasActivePayout && !withdrawalReview
+    : enteredAmount >= MIN_WITHDRAWAL && walletBalance >= enteredAmount && !hasActivePayout && !withdrawalReview
 
   const reviewPage = isMobile && searchParams.get("step") === "confirm" && withdrawalAmount > 0
   const confirmation = (
@@ -363,6 +370,9 @@ export default function PayoutPage() {
           <Badge variant="outline">USDT &amp; INR payouts</Badge>
         </section>
         <PayoutOverview walletBalance={walletBalance} isFundedAccount={isFundedAccount} fundedBaseAmount={fundedBaseAmount} maximumFundedPayout={maximumFundedPayout} history={payoutHistory} />
+        {withdrawalReview && (
+          <Alert role="status"><Clock3 aria-hidden="true" /><AlertTitle>Withdrawal unavailable</AlertTitle><AlertDescription>{withdrawalReview}</AlertDescription></Alert>
+        )}
         {isFrozenFundedAccount && (
           <Alert role="alert"><ShieldAlert aria-hidden="true" /><AlertTitle>Funded account breached</AlertTitle><AlertDescription><p>Your trading balance is $0.00. Trading and withdrawals remain disabled until your new plan payment is approved.</p><Button asChild className="payout-primary-action"><Link href="/participant/dashboard/add-funds?tier=1">Restart Funded account</Link></Button></AlertDescription></Alert>
         )}
@@ -385,6 +395,7 @@ export default function PayoutPage() {
             maximumFundedPayout={maximumFundedPayout}
             isFrozenFundedAccount={isFrozenFundedAccount}
             hasActivePayout={hasActivePayout}
+            withdrawalReview={withdrawalReview}
             canWithdraw={canWithdraw}
             onRequestWithdrawal={handleRequestWithdrawal}
           />

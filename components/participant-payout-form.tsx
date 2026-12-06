@@ -23,6 +23,7 @@ interface PayoutRequestFormProps {
   maximumFundedPayout: number
   isFrozenFundedAccount: boolean
   hasActivePayout: boolean
+  withdrawalReview: string | null
   canWithdraw: boolean
   onRequestWithdrawal: () => void
 }
@@ -30,12 +31,12 @@ interface PayoutRequestFormProps {
 export function PayoutRequestForm({
   selectedNetwork, network, onNetworkChange, walletBalance, withdrawAmount, onAmountChange,
   isFundedAccount, fundedBaseAmount, maximumFundedPayout, isFrozenFundedAccount,
-  hasActivePayout, canWithdraw, onRequestWithdrawal,
+  hasActivePayout, withdrawalReview, canWithdraw, onRequestWithdrawal,
 }: PayoutRequestFormProps) {
   const fieldId = useId()
   const amountId = `${fieldId}-amount`
   const enteredAmount = Number(withdrawAmount) || 0
-  const fieldsDisabled = isFrozenFundedAccount || hasActivePayout
+  const fieldsDisabled = isFrozenFundedAccount || hasActivePayout || !!withdrawalReview
   const belowMinimum = enteredAmount > 0 && enteredAmount < MIN_WITHDRAWAL
   const exceedsBalance = enteredAmount > walletBalance
   const selectedPercentage = withdrawAmount
@@ -155,7 +156,9 @@ export function PayoutRequestForm({
           <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
         </Button>
         <p className="payout-action-caption">
-          {hasActivePayout
+          {withdrawalReview
+            ? withdrawalReview
+            : hasActivePayout
             ? "Complete your current withdrawal before placing a new one."
             : !canWithdraw && isFundedAccount
               ? `Your balance must exceed ${formatPayoutAmount(fundedBaseAmount)} to unlock a profit payout.`
