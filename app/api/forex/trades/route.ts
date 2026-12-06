@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getPool } from "@/lib/db"
 import { PAIRS_CONFIG } from "@/lib/forex-instruments"
 import { requireParticipantSession } from "@/lib/auth-middleware"
+import { liquidateFundedAccountIfBreached } from "@/lib/funded-liquidation"
 import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
 import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
@@ -258,7 +259,7 @@ export async function POST(req: NextRequest) {
       try {
         await client.query("BEGIN")
         const accountResult = await client.query(
-          `SELECT id, account_balance, account_type, funded_amount, funded_initial_balance,
+          `SELECT id, email, account_balance, account_type, funded_amount, funded_initial_balance,
                   funded_breach_status, challenge_status, challenge_plan_key,
                   challenge_trading_days, challenge_last_trading_date, challenge_day_start_equity,
                   challenge_day_start_date, challenge_peak_equity
@@ -269,6 +270,10 @@ export async function POST(req: NextRequest) {
         if (!account) throw Object.assign(new Error("Participant account was not found"), { status: 404 })
         if (account.account_type === "funded" && account.funded_breach_status === "breached") {
           throw Object.assign(new Error("Funded account breached the 3% maximum drawdown rule. Choose a new plan and submit payment to restart trading."), { status: 403 })
+        }
+        if (account.account_type === "funded" && await liquidateFundedAccountIfBreached(client, account, challengeRates)) {
+          await client.query("COMMIT")
+          return NextResponse.json({ success: false, error: "Funded account reached the 3% equity drawdown limit. All positions were liquidated and trading is disabled." }, { status: 403 })
         }
         const accountIsChallenge = account.account_type === "challenge"
         const accountChallengePlan = accountIsChallenge ? getChallengePlan(account.challenge_plan_key) : null
@@ -1042,6 +1047,9 @@ export async function PATCH(req: NextRequest) {
         if (challengeStatus === "passed" && isChallengeAccount) {
           balanceAfter = await activateFundedChallenge(client, { ...participant, email: participant_email })
         }
+        if (fundedAccount && fundedBreach) {
+          await liquidateFundedAccountIfBreached(client, { ...participant, email: participant_email, account_balance: balanceAfter, funded_breach_status: "breached" }, challengeRates)
+        }
         await client.query("COMMIT")
         return NextResponse.json({
           success: true,
@@ -1220,7 +1228,7 @@ export async function PATCH(req: NextRequest) {
         try {
           await client.query("BEGIN")
           const accountResult = await client.query(
-            `SELECT id, account_type, account_balance, funded_amount, funded_initial_balance, funded_breach_status
+            `SELECT id, email, account_type, account_balance, funded_amount, funded_initial_balance, funded_breach_status
              FROM participants WHERE LOWER(email) = LOWER($1) FOR UPDATE`,
             [participant_email],
           )
@@ -1243,6 +1251,10 @@ export async function PATCH(req: NextRequest) {
             return NextResponse.json({ success: true, alreadyFilled: true, newBalance: Number(account.account_balance) || 0, execution: { price: Number(pending.open_price), margin: Number(pending.margin) } })
           }
           if (pending.status !== "pending") throw Object.assign(new Error("Pending order not found."), { status: 404 })
+          if (await liquidateFundedAccountIfBreached(client, account, rates)) {
+            await client.query("COMMIT")
+            return NextResponse.json({ success: false, error: "Funded account reached the 3% equity drawdown limit. All positions were liquidated and trading is disabled." }, { status: 403 })
+          }
           const executionPrice = getChallengeExecutionPrice(rates, pending.pair, pending.direction)
           if (executionPrice === null) throw Object.assign(new Error("A current quote is unavailable for this instrument."), { status: 503 })
           if (!isPendingOrderTriggered(pending.order_type, pending.direction, executionPrice, Number(pending.target_price))) {

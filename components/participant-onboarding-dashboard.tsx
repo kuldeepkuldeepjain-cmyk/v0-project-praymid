@@ -37,6 +37,7 @@ import { Separator } from "@/components/ui/separator"
 import { DashboardFundingPreview } from "@/components/dashboard-funding-preview"
 import { ParticipantSessionAtlas } from "@/components/participant-session-atlas"
 import { ParticipantMarketOverview } from "@/components/participant-trading-invitation"
+import { ParticipantTradePlanningDesk } from "@/components/participant-trade-planning-desk"
 import { ParticipantAndroidDownload } from "@/components/participant-android-download"
 import { ParticipantLanguageSwitch } from "@/components/participant-language-switch"
 import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
@@ -179,6 +180,8 @@ export function ParticipantOnboardingDashboard({
       </div>
 
       {accountNotice}
+
+      {accountStatus === "Active" && <ParticipantTradePlanningDesk balance={accountBalance} visible={balancesVisible} onAddFunds={onAddFunds} onExploreTerminal={onExploreTerminal} />}
 
       <section aria-label={t("performance")} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
