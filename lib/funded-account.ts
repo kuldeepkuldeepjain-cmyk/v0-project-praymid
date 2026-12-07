@@ -107,8 +107,9 @@ export function getFundedSingleTradeLossLimit(baseAmount: number): number {
 }
 
 export function isFundedSingleTradeLossReached(baseAmount: number, positionPnl: number): boolean {
-  return Number.isFinite(baseAmount) && baseAmount > 0 && Number.isFinite(positionPnl)
-    && positionPnl <= -getFundedSingleTradeLossLimit(baseAmount)
+  if (!Number.isFinite(baseAmount) || baseAmount <= 0 || !Number.isFinite(positionPnl)) return false
+  if (baseAmount >= 10_000) return false
+  return positionPnl <= -getFundedSingleTradeLossLimit(baseAmount)
 }
 
 export function getFundedTradeRiskAmount(
