@@ -72,12 +72,6 @@ export function getFundedMinimumTradeAmount(baseAmount: number): number {
     : 3_000
 }
 
-export function getFundedMinimumTakeProfit(baseAmount: number): number {
-  return Number.isFinite(baseAmount) && baseAmount >= 10_000
-    ? Number((baseAmount * 0.01).toFixed(2))
-    : 0
-}
-
 export function getFundedTopUpAmount(baseAmount: number): number {
   const plan = FUNDED_PLANS.find((item) => item.baseAmount === baseAmount)
   return plan?.topUpAmount ?? Math.max(0, baseAmount * 0.01)
