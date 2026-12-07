@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getPool, withTransaction } from "@/lib/db"
 import { getLiveChallengeRates } from "@/lib/challenge-account-server"
 import { liquidateFundedAccountIfBreached } from "@/lib/funded-liquidation"
+import { applyFundedRateMap, getFundedBaseAmount } from "@/lib/funded-account"
 
 export const maxDuration = 60
 
@@ -32,7 +33,10 @@ export async function GET(request: NextRequest) {
            FROM participants WHERE id = $1 AND account_type = 'funded' FOR UPDATE`,
           [id],
         )
-        return account ? liquidateFundedAccountIfBreached(client, account, rates) : false
+        const fundedBase = Number(account?.funded_initial_balance)
+          || getFundedBaseAmount(account?.account_balance, account?.funded_amount)
+        const accountRates = applyFundedRateMap(rates, account?.account_type, fundedBase)
+        return account ? liquidateFundedAccountIfBreached(client, account, accountRates) : false
       })
       if (didBreach) breached++
     } catch {

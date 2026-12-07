@@ -24,6 +24,7 @@ import { clearParticipantAuth, participantFetch } from "@/lib/auth"
 import { calculateChallengeMargin } from "@/lib/challenge-account"
 import {
   FUNDED_MAX_DRAWDOWN_PERCENT,
+  applyFundedSpread,
   getFundedBaseAmount,
   getFundedMinimumBalance,
   getFundedMinimumTradeAmount,
@@ -2015,7 +2016,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       if (hasProviderTime && previousProviderTime > 0 && suppliedTime + 1_000 < previousProviderTime) continue
       if (!source.includes("websocket") && previousSource.includes("websocket") && receivedAt - previousReceivedAt < 15_000) continue
 
-      acceptedRates[symbol] = rate
+      acceptedRates[symbol] = applyFundedSpread(rate, symbol, isFundedAccount ? "funded" : "normal", fundedAmount)
       acceptedTimes[symbol] = hasProviderTime ? suppliedTime : receivedAt
       if (hasProviderTime) providerRateTimesRef.current[symbol] = Math.max(previousProviderTime, suppliedTime)
       if (source) {
@@ -2062,7 +2063,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       setLastUpdated(new Date(receivedAt))
     }
     if (acceptedFreshSymbols.size > 0) setTickCount((count) => count + 1)
-  }, [hasFreshRate])
+  }, [hasFreshRate, isFundedAccount, fundedAmount])
 
   // REST is reserved for stream recovery and fills instruments not covered by live ticks.
   const fetchRates = useCallback(async () => {
@@ -2705,6 +2706,17 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 
   const requestedTrade = openTradesRef.current.find(t => t.id === id)
   if (!requestedTrade) return
+  const livePair = pairsRef.current.find(pair => pair.symbol === requestedTrade.pair)
+  const liveClosePrice = livePair ? (requestedTrade.direction === "BUY" ? livePair.bid : livePair.ask) : requestedTrade.currentPrice
+  const { pnl: estimatedPnl } = calcPnl(requestedTrade, liveClosePrice, requestedTrade.pair, isChallengeAccount || isFundedAccount ? pairs : undefined)
+  const estimatedNetPnl = Number((estimatedPnl + requestedTrade.swap).toFixed(2))
+  if (reason === "manual" && isFundedAccount && fundedBaseAmount >= 10_000) {
+    const minimumProfit = Number((fundedBaseAmount * 0.01).toFixed(2))
+    if (estimatedNetPnl < minimumProfit) {
+      showToast("error", `This $${fundedBaseAmount.toLocaleString("en-US")}+ funded account requires at least $${minimumProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })} profit to manually close a trade.`)
+      return
+    }
+  }
   if (reason === "manual" && !window.confirm(`Close ${requestedTrade.direction} ${requestedTrade.pair} (${requestedTrade.lotSize} lots)?`)) return
 
     // Read trade from the live ref — never from stale closure

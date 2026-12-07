@@ -6,6 +6,7 @@ import { liquidateFundedAccountIfBreached } from "@/lib/funded-liquidation"
 import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
 import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
+  applyFundedRateMap,
   getFundedBaseAmount,
   getFundedMinimumTradeAmount,
   isFundedDrawdownBreached,
@@ -210,7 +211,10 @@ export async function POST(req: NextRequest) {
     let challengeRates: Awaited<ReturnType<typeof getLiveChallengeRates>> = null
     let challengeExecutionPrice: number | null = null
     if (action === "open" || action === "partial_close") {
-      challengeRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedBase = Number(participant?.funded_initial_balance)
+        || getFundedBaseAmount(participant?.account_balance, participant?.funded_amount)
+      challengeRates = applyFundedRateMap(liveRates, participant?.account_type, fundedBase)
       if (!challengeRates) {
         return NextResponse.json({ success: false, error: "A fresh server-side market quote is required for trade execution." }, { status: 503 })
       }
@@ -848,7 +852,11 @@ export async function PATCH(req: NextRequest) {
         [participant_email],
       )
       const isChallengeAccount = accountTypeResult.rows[0]?.account_type === "challenge"
-      const challengeRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedRule = accountRuleResult.rows[0]
+      const pricingBase = Number(fundedRule?.funded_initial_balance)
+        || getFundedBaseAmount(fundedRule?.account_balance, fundedRule?.funded_amount)
+      const challengeRates = applyFundedRateMap(liveRates, fundedRule?.account_type, pricingBase)
       if (!challengeRates) {
         return NextResponse.json({ success: false, error: "A fresh server-side market quote is required to close this trade." }, { status: 503 })
       }
@@ -917,6 +925,10 @@ export async function PATCH(req: NextRequest) {
         const lossLimitReached = isFundedAccount && isFundedSingleTradeLossReached(fundedBase, actualPnl)
         if (closeReason === "trade_loss_limit" && !lossLimitReached) {
           throw Object.assign(new Error("This trade has not reached the 1% loss limit at the current market price."), { status: 409 })
+        }
+        const minimumManualCloseProfit = fundedBase >= 10_000 ? Number((fundedBase * 0.01).toFixed(2)) : 0
+        if (isFundedAccount && closeReason === "manual" && minimumManualCloseProfit > 0 && actualPnl < minimumManualCloseProfit) {
+          throw Object.assign(new Error(`Funded accounts of $10,000 or more can only manually close trades at 1% profit or higher ($${minimumManualCloseProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}).`), { status: 409 })
         }
         const verifiedCloseReason = lossLimitReached ? "trade_loss_limit" : closeReason
         const actualMargin = Number(currentTrade.margin)
@@ -1116,7 +1128,11 @@ export async function PATCH(req: NextRequest) {
         [participant_email],
       )
       const isChallengeAccount = accountTypeResult.rows[0]?.account_type === "challenge"
-      const rates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedRule = accountRuleResult.rows[0]
+      const fundedBase = Number(fundedRule?.funded_initial_balance)
+        || getFundedBaseAmount(fundedRule?.account_balance, fundedRule?.funded_amount)
+      const rates = applyFundedRateMap(liveRates, fundedRule?.account_type, fundedBase)
       if (!rates) return NextResponse.json({ success: false, error: "A fresh server-side market quote is required to fill this order." }, { status: 503 })
       if (isChallengeAccount) {
         const plan = getChallengePlan(accountTypeResult.rows[0]?.challenge_plan_key)

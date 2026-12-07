@@ -1,4 +1,4 @@
-import { contractSize } from "@/lib/forex-instruments"
+import { contractSize, decimals } from "@/lib/forex-instruments"
 
 export const FUNDED_MAX_DRAWDOWN_PERCENT = 3
 export const FUNDED_SINGLE_TRADE_DRAWDOWN_PERCENT = 1
@@ -29,6 +29,42 @@ export function getFundedBaseAmount(accountBalance: unknown, configuredAmount?: 
     const closestDistance = Math.abs(closest.baseAmount - balance)
     return currentDistance < closestDistance ? plan : closest
   }).baseAmount
+}
+
+export function getFundedSpreadMultiplier(accountType: unknown, baseAmount: unknown): number {
+  return accountType === "funded" && Number.isFinite(Number(baseAmount)) && Number(baseAmount) >= 10_000 ? 10 : 1
+}
+
+export function applyFundedSpread<T extends { bid: number; ask: number }>(
+  quote: T,
+  symbol: string,
+  accountType: unknown,
+  baseAmount: unknown,
+): T {
+  const multiplier = getFundedSpreadMultiplier(accountType, baseAmount)
+  if (multiplier === 1 || !Number.isFinite(quote.bid) || !Number.isFinite(quote.ask) || quote.bid <= 0 || quote.ask < quote.bid) return quote
+
+  const originalSpread = quote.ask - quote.bid
+  const widenedSpread = originalSpread * multiplier
+  const midpoint = (quote.bid + quote.ask) / 2
+  const tick = 10 ** -decimals(symbol)
+  const bid = Math.max(tick, midpoint - widenedSpread / 2)
+  return {
+    ...quote,
+    bid: Number(bid.toFixed(decimals(symbol))),
+    ask: Number((bid + widenedSpread).toFixed(decimals(symbol))),
+  }
+}
+
+export function applyFundedRateMap<T extends { bid: number; ask: number }>(
+  rates: Record<string, T> | null,
+  accountType: unknown,
+  baseAmount: unknown,
+): Record<string, T> | null {
+  if (!rates || getFundedSpreadMultiplier(accountType, baseAmount) === 1) return rates
+  return Object.fromEntries(
+    Object.entries(rates).map(([symbol, quote]) => [symbol, applyFundedSpread(quote, symbol, accountType, baseAmount)]),
+  )
 }
 
 export function getFundedMinimumTradeAmount(baseAmount: number): number {
