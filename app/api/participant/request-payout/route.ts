@@ -3,6 +3,7 @@ import { getPool, query } from "@/lib/db"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { getFundedBaseAmount, getFundedPayoutAmount } from "@/lib/funded-account"
 import { enforceRateLimit, getActiveRestriction, getSecurityContext, recordSecurityEvent } from "@/lib/security"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 
 const SUPPORTED_METHODS = ["BEP20", "TRC20", "ERC20", "INR", "DIRECT"] as const
 
@@ -23,7 +24,12 @@ export async function GET(request: NextRequest) {
       [email],
     ), getActiveRestriction(email, "withdrawal")])
 
-    return NextResponse.json({ success: true, payouts, withdrawalReview: restriction?.reasonCode === "challenge_passed_admin_review_24h" ? "Under Admin review. Please wait for 24 hours." : null })
+    const withdrawalReview = isPayoutUnderAdminReview(email)
+      ? PAYOUT_REVIEW_MESSAGE
+      : restriction?.reasonCode === "challenge_passed_admin_review_24h"
+        ? "Under Admin review. Please wait for 24 hours."
+        : null
+    return NextResponse.json({ success: true, payouts, withdrawalReview })
   } catch {
     return NextResponse.json({ success: false, error: "Failed to fetch payout history" }, { status: 500 })
   }
@@ -32,6 +38,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await requireParticipantSession(request)
   if (!auth.ok) return auth.response
+
+  const email = auth.email.toLowerCase().trim()
+  if (isPayoutUnderAdminReview(email)) {
+    return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
+  }
 
   const context = getSecurityContext(request)
   const rate = await enforceRateLimit("withdrawal", `${auth.email.toLowerCase().trim()}:${context.ipAddress || "unknown"}`)
@@ -42,7 +53,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const email = auth.email.toLowerCase().trim()
     const restriction = await getActiveRestriction(email, "withdrawal")
     if (restriction) {
       await recordSecurityEvent({ eventType: "withdrawal_blocked_restriction", actorType: "participant", actorEmail: email, request, riskScore: 100, metadata: { restrictionType: restriction.restrictionType } })

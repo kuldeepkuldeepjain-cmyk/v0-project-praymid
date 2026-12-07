@@ -1,4 +1,5 @@
-import { execute } from "@/lib/db"
+import { execute, query } from "@/lib/db"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 import { requireAdminSession } from "@/lib/auth-middleware"
 import { NextResponse } from "next/server"
 
@@ -10,6 +11,14 @@ export async function POST(req: Request) {
     const { contributionId, payoutId } = await req.json()
     if (!contributionId || !payoutId) {
       return NextResponse.json({ success: false, error: "Contribution and payout IDs are required" }, { status: 400 })
+    }
+
+    const payoutRows = await query("SELECT participant_email FROM payout_requests WHERE id = $1", [payoutId]) as { participant_email: string }[]
+    if (!payoutRows[0]) {
+      return NextResponse.json({ success: false, error: "Payout request not found" }, { status: 404 })
+    }
+    if (isPayoutUnderAdminReview(payoutRows[0].participant_email)) {
+      return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
     }
 
     await Promise.all([

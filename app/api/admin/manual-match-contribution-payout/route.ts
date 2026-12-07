@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getPool } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 
 // POST: Manually match a contribution with a payout
 export async function POST(request: NextRequest) {
@@ -36,6 +37,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Payout request not found" }, { status: 404 })
     }
     const payout = payoutRes.rows[0]
+    if (isPayoutUnderAdminReview(payout.participant_email)) {
+      return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
+    }
     if (payout.status === "completed") {
       return NextResponse.json({ success: false, error: "Payout is already completed" }, { status: 400 })
     }
