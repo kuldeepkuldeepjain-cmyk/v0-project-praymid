@@ -2712,8 +2712,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const estimatedNetPnl = Number((estimatedPnl + requestedTrade.swap).toFixed(2))
   if (reason === "manual" && isFundedAccount && fundedBaseAmount >= 10_000) {
     const minimumProfit = Number((fundedBaseAmount * 0.01).toFixed(2))
-    if (estimatedNetPnl < minimumProfit) {
-      showToast("error", `This $${fundedBaseAmount.toLocaleString("en-US")}+ funded account requires at least $${minimumProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })} profit to manually close a trade.`)
+    if (estimatedNetPnl > 0 && estimatedNetPnl < minimumProfit) {
+      showToast("error", `Profitable trades on this $${fundedBaseAmount.toLocaleString("en-US")}+ funded account can only be manually closed at $${minimumProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })} profit or higher. Losses can be closed at any amount.`)
       return
     }
   }
