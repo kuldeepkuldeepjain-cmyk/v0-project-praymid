@@ -10,7 +10,7 @@ export function getAccountBreach(account?: BreachAccount | null) {
   if (!account) return null
   if (account.account_type === "funded" && account.funded_breach_status === "breached") {
     return {
-      reason: "Funded account breached: the maximum drawdown limit was reached. Trading balance reset to $0.00.",
+      reason: "Funded account breached: the 1% single-trade loss limit or 3% maximum drawdown was reached. Trading balance reset to $0.00.",
       occurredAt: account.funded_breach_at ?? null,
     }
   }

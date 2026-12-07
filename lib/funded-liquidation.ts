@@ -2,7 +2,7 @@ import "server-only"
 
 import type { PoolClient } from "pg"
 import { calculateChallengePnl } from "@/lib/challenge-account"
-import { getFundedBaseAmount, getFundedMinimumBalance } from "@/lib/funded-account"
+import { getFundedBaseAmount, getFundedMinimumBalance, getFundedSingleTradeLossLimit } from "@/lib/funded-account"
 import { getChallengeExecutionPrice, getLiveChallengeRates } from "@/lib/challenge-account-server"
 
 export type FundedRates = NonNullable<Awaited<ReturnType<typeof getLiveChallengeRates>>>
@@ -17,7 +17,12 @@ type FundedAccount = {
   funded_breach_status: string | null
 }
 
-export async function liquidateFundedAccountIfBreached(client: PoolClient, account: FundedAccount, rates: FundedRates | null) {
+export async function liquidateFundedAccountIfBreached(
+  client: PoolClient,
+  account: FundedAccount,
+  rates: FundedRates | null,
+  singleTradeBreachAlreadyReached = false,
+) {
   if (account.account_type !== "funded") return false
 
   const { rows: positions } = await client.query(
@@ -44,7 +49,10 @@ export async function liquidateFundedAccountIfBreached(client: PoolClient, accou
   const equity = Number((cash + positions.reduce((sum, trade) => sum + Number(trade.margin), 0)
     + closing.reduce((sum, item) => sum + item.pnl, 0)).toFixed(2))
   if (!Number.isFinite(equity)) throw new Error("Funded equity is unavailable")
-  if (account.funded_breach_status !== "breached" && equity > getFundedMinimumBalance(initial)) return false
+  const singleTradeBreach = singleTradeBreachAlreadyReached || closing.some(
+    ({ pnl }) => pnl <= -getFundedSingleTradeLossLimit(initial),
+  )
+  if (account.funded_breach_status !== "breached" && !singleTradeBreach && equity > getFundedMinimumBalance(initial)) return false
 
   let balance = cash
   const closeTime = new Date().toISOString()
@@ -69,11 +77,15 @@ export async function liquidateFundedAccountIfBreached(client: PoolClient, accou
   }
 
   await client.query(
-    `UPDATE participants SET account_balance = 0, funded_breach_status = 'breached',
+    `UPDATE participants SET account_balance = 0,
+     account_type = CASE WHEN $3 THEN 'normal' ELSE account_type END,
+     funded_amount = CASE WHEN $3 THEN NULL ELSE funded_amount END,
+     funded_initial_balance = CASE WHEN $3 THEN NULL ELSE funded_initial_balance END,
+     funded_breach_status = 'breached',
      funded_breach_at = COALESCE(funded_breach_at, NOW()), funded_breach_balance = 0,
      funded_breach_equity = COALESCE(funded_breach_equity, $2), updated_at = NOW()
      WHERE id = $1 AND account_type = 'funded'`,
-    [account.id, equity],
+    [account.id, equity, singleTradeBreach],
   )
   await client.query(
     `UPDATE forex_trades SET status = 'cancelled', close_reason = 'account_breach', updated_at = NOW()

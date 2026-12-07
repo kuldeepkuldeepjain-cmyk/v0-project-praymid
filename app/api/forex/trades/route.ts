@@ -997,7 +997,7 @@ export async function PATCH(req: NextRequest) {
             0,
           )
           fundedEquity = Number((candidateBalanceAfter + remainingMargin + remainingPnl.pnl).toFixed(2))
-          fundedBreach = wasFundedBreached
+          fundedBreach = wasFundedBreached || lossLimitReached
             || isFundedDrawdownBreached(participant.account_type, fundedInitial, candidateBalanceAfter + remainingPnl.pnl, remainingMargin)
         }
         if (isChallengeAccount && participant.challenge_status !== "active") throw Object.assign(new Error("Challenge trading is not active."), { status: 403 })
@@ -1097,7 +1097,13 @@ export async function PATCH(req: NextRequest) {
           balanceAfter = await activateFundedChallenge(client, { ...participant, email: participant_email })
         }
         if (fundedAccount && fundedBreach) {
-          await liquidateFundedAccountIfBreached(client, { ...participant, email: participant_email, account_balance: balanceAfter, funded_breach_status: "breached" }, challengeRates)
+          await liquidateFundedAccountIfBreached(
+            client,
+            { ...participant, email: participant_email, account_balance: balanceAfter, funded_breach_status: "breached" },
+            challengeRates,
+            lossLimitReached,
+          )
+          if (lossLimitReached) balanceAfter = 0
         }
         await client.query("COMMIT")
         return NextResponse.json({
@@ -1111,6 +1117,8 @@ export async function PATCH(req: NextRequest) {
           closePrice: actualClosePrice,
           closeTime: serverCloseTime,
           closeDuration: serverCloseDuration,
+          accountType: fundedAccount && lossLimitReached ? "normal" : participant.account_type,
+          fundedBreach,
           challengeStatus,
           challengeEquity,
         })

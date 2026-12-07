@@ -1512,7 +1512,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   fundedAmount?: number
   isFrozen?: boolean
   onBalanceUpdated?: (newBalance: number) => void
-  onAccountFrozen?: () => void
+  onAccountFrozen?: (accountType?: string) => void
   onAddFunds?: () => void
   onOpenSidebar?: () => void
   accountMenuOpen?: boolean
@@ -2383,10 +2383,19 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
             onBalanceUpdated?.(settledBalance)
             setTimeout(() => { suppressExternalSync.current = false }, 800)
           }
+          const convertedToNormal = settled.accountType === "normal"
+          if (convertedToNormal) {
+            openTradesRef.current = []
+            setOpenTrades([])
+            setPendingOrders([])
+            onAccountFrozen?.("normal")
+          }
 
           showToast(
             reason === "tp" ? "success" : "error",
-            `${icons[reason as keyof typeof icons]} — ${trade.pair} ${trade.direction}: ${finalPnl >= 0 ? "+" : ""}$${finalPnl.toFixed(2)} (${finalPips >= 0 ? "+" : ""}${finalPips.toFixed(1)} pips)`
+            convertedToNormal
+              ? `1% single-trade loss breach — account reset to Normal with $0.00 balance.`
+              : `${icons[reason as keyof typeof icons]} — ${trade.pair} ${trade.direction}: ${finalPnl >= 0 ? "+" : ""}$${finalPnl.toFixed(2)} (${finalPips >= 0 ? "+" : ""}${finalPips.toFixed(1)} pips)`
           )
         })()
 
