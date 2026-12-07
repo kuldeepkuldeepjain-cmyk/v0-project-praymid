@@ -2706,6 +2706,17 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 
   const requestedTrade = openTradesRef.current.find(t => t.id === id)
   if (!requestedTrade) return
+  const livePair = pairsRef.current.find(pair => pair.symbol === requestedTrade.pair)
+  const liveClosePrice = livePair ? (requestedTrade.direction === "BUY" ? livePair.bid : livePair.ask) : requestedTrade.currentPrice
+  const { pnl: estimatedPnl } = calcPnl(requestedTrade, liveClosePrice, requestedTrade.pair, isChallengeAccount || isFundedAccount ? pairs : undefined)
+  const estimatedNetPnl = Number((estimatedPnl + requestedTrade.swap).toFixed(2))
+  if (reason === "manual" && isFundedAccount && fundedBaseAmount >= 10_000) {
+    const minimumProfit = Number((fundedBaseAmount * 0.01).toFixed(2))
+    if (estimatedNetPnl < minimumProfit) {
+      showToast("error", `This $${fundedBaseAmount.toLocaleString("en-US")}+ funded account requires at least $${minimumProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })} profit to manually close a trade.`)
+      return
+    }
+  }
   if (reason === "manual" && !window.confirm(`Close ${requestedTrade.direction} ${requestedTrade.pair} (${requestedTrade.lotSize} lots)?`)) return
 
     // Read trade from the live ref — never from stale closure

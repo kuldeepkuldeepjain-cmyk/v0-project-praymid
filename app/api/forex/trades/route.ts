@@ -926,6 +926,10 @@ export async function PATCH(req: NextRequest) {
         if (closeReason === "trade_loss_limit" && !lossLimitReached) {
           throw Object.assign(new Error("This trade has not reached the 1% loss limit at the current market price."), { status: 409 })
         }
+        const minimumManualCloseProfit = fundedBase >= 10_000 ? Number((fundedBase * 0.01).toFixed(2)) : 0
+        if (isFundedAccount && closeReason === "manual" && minimumManualCloseProfit > 0 && actualPnl < minimumManualCloseProfit) {
+          throw Object.assign(new Error(`Funded accounts of $10,000 or more can only manually close trades at 1% profit or higher ($${minimumManualCloseProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}).`), { status: 409 })
+        }
         const verifiedCloseReason = lossLimitReached ? "trade_loss_limit" : closeReason
         const actualMargin = Number(currentTrade.margin)
         const serverCloseTime = new Date().toISOString()
