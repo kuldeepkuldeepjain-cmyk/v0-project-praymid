@@ -1148,13 +1148,15 @@ function OrderDepth({ pair, online }: { pair: ForexPair; online: boolean }) {
 // ─── Modify Trade Modal ───────────────────────────────────────────────────────
 
 function ModifyTradeModal({
-  target, trades, pairs, onClose, onSave,
+  target, trades, pairs, onClose, onSave, disableTrailing = false, minimumTpProfit = 0,
 }: {
   target: NonNullable<ModifyTarget>
   trades: OpenTrade[]
   pairs: ForexPair[]
   onClose: () => void
   onSave: (tradeId: string, sl: number | null, tp: number | null, trailingPips: number | null) => boolean
+  disableTrailing?: boolean
+  minimumTpProfit?: number
 }) {
   const trade = trades.find(t => t.id === target.tradeId)
   const pair = pairs.find(p => p.symbol === trade?.pair)
@@ -1169,6 +1171,9 @@ function ModifyTradeModal({
 
   const slPipsCalc = slNum !== null ? Math.abs((slNum - entryPrice) / pip(trade.pair)) : 0
   const tpPipsCalc = tpNum !== null ? Math.abs((tpNum - entryPrice) / pip(trade.pair)) : 0
+  const projectedTpProfit = tpNum !== null
+    ? getFundedTradeRiskAmount(trade.pair, trade.lotSize, entryPrice, tpNum) ?? 0
+    : 0
   const rrRatio = slPipsCalc > 0 ? (tpPipsCalc / slPipsCalc).toFixed(2) : null
 
   return (
@@ -1231,10 +1236,12 @@ function ModifyTradeModal({
             placeholder={fmt(entryPrice * (trade.direction === "BUY" ? 1.001 : 0.999), trade.pair)}
             className="w-full price-mono text-sm font-black text-white focus:outline-none px-3 py-2 rounded-lg"
             style={{ background: "#070a10", border: "1px solid rgba(16,185,129,0.3)" }} />
+          {minimumTpProfit > 0 && <p className="mt-1 text-[10px] text-slate-400">Minimum Take Profit: ${minimumTpProfit.toFixed(2)} (1% of account size).</p>}
+          {minimumTpProfit > 0 && projectedTpProfit < minimumTpProfit && <p className="mt-1 text-[10px] font-semibold text-rose-300" role="alert">Set a Take Profit with at least ${minimumTpProfit.toFixed(2)} potential profit.</p>}
         </div>
 
         {/* Trailing stop */}
-        <div className="mb-4">
+        {!disableTrailing && <div className="mb-4">
           <label className="text-[9px] font-black tracking-widest uppercase mb-1 flex items-center gap-1" style={{ color: "#a78bfa" }}>
             <ArrowUpDown className="h-2.5 w-2.5" /> Trailing Stop (pips)
           </label>
@@ -1242,7 +1249,7 @@ function ModifyTradeModal({
             placeholder="e.g. 20 (0 = off)"
             className="w-full price-mono text-sm font-black text-white focus:outline-none px-3 py-2 rounded-lg"
             style={{ background: "#070a10", border: "1px solid rgba(167,139,250,0.3)" }} />
-        </div>
+        </div>}
 
         {/* R:R display */}
         {rrRatio !== null && (
@@ -1259,12 +1266,13 @@ function ModifyTradeModal({
             Cancel
           </button>
           <button
+            disabled={minimumTpProfit > 0 && (!tpNum || projectedTpProfit < minimumTpProfit)}
             onClick={() => {
               const saved = onSave(
                 target.tradeId,
                 sl && !isNaN(parseFloat(sl)) ? parseFloat(sl) : null,
                 tp && !isNaN(parseFloat(tp)) ? parseFloat(tp) : null,
-                trailingPips && parseFloat(trailingPips) > 0 ? parseFloat(trailingPips) : null,
+                disableTrailing ? null : trailingPips && parseFloat(trailingPips) > 0 ? parseFloat(trailingPips) : null,
               )
               if (saved) onClose()
             }}
@@ -1644,6 +1652,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const fundedMinimumBalance = getFundedMinimumBalance(fundedBaseAmount)
   const fundedMinimumTradeAmount = getFundedMinimumTradeAmount(Number(fundedAmount) || fundedBaseAmount)
   const fundedMinimumTradeLabel = `$${fundedMinimumTradeAmount.toLocaleString("en-US")}`
+  const fundedTpRuleActive = isFundedAccount && fundedBaseAmount >= 10_000
+  const fundedMinimumTpProfit = getFundedMinimumTakeProfit(fundedBaseAmount)
   const freezeRequestStarted = useRef(false)
   const [breachInfo, setBreachInfo] = useState<{ realizedLoss: number; closedCount: number } | null>(null)
   const [showAddInstrument, setShowAddInstrument] = useState(false)
@@ -2260,7 +2270,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       // Update trailing peak and compute trailing SL
       let trailingPeak = t.trailingPeak
       let effectiveSl  = t.sl
-      if (t.trailingStopPips && t.trailingStopPips > 0) {
+      if (!fundedTpRuleActive && t.trailingStopPips && t.trailingStopPips > 0) {
         const trailDist = t.trailingStopPips * pip(t.pair)
         if (t.direction === "BUY") {
           trailingPeak = Math.max(trailingPeak, currentPrice)
@@ -2487,7 +2497,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 
     const slNum = sl.trim() ? Number.parseFloat(sl) : null
     const tpNum = tp.trim() ? Number.parseFloat(tp) : null
-    const trailN = trailingPips.trim() ? Number.parseFloat(trailingPips) : null
+    const trailN = fundedTpRuleActive ? null : trailingPips.trim() ? Number.parseFloat(trailingPips) : null
     if ((slNum !== null && (!Number.isFinite(slNum) || slNum <= 0)) || (tpNum !== null && (!Number.isFinite(tpNum) || tpNum <= 0)) || (trailN !== null && (!Number.isFinite(trailN) || trailN < 0))) {
       showToast("error", "Use valid numbers for Stop Loss, Take Profit, and Trailing Stop")
       return
@@ -2599,7 +2609,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       const trade: OpenTrade = {
         id: tradeId, pair: pairSymbol, direction: dir,
         lotSize: lot, leverage: lev, openPrice: price, currentPrice: price,
-        sl: slNum, tp: tpNum, trailingStopPips: trailN && trailN > 0 ? trailN : null,
+        sl: slNum, tp: tpNum, trailingStopPips: fundedTpRuleActive ? null : trailN && trailN > 0 ? trailN : null,
         trailingPeak: price,
         openTime: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         openTimestamp: Date.now(),
@@ -3053,8 +3063,10 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         : direction === "SELL" && slVal <= entryPrice
           ? "For a sell, the stop loss must be above entry."
           : null
-  const takeProfitError = tp.trim() === ""
-    ? null
+  const takeProfitError = fundedTpRuleActive && (tpVal === null || !Number.isFinite(maxGain) || maxGain < fundedMinimumTpProfit)
+    ? `Funded accounts of $10,000 and above require at least $${fundedMinimumTpProfit.toFixed(2)} potential Take Profit (1% of account size).`
+    : tp.trim() === ""
+      ? null
     : tpVal === null || !Number.isFinite(tpVal) || tpVal <= 0
       ? "Enter a valid target price above zero."
       : direction === "BUY" && tpVal <= entryPrice
@@ -3063,7 +3075,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           ? "For a sell, take profit must be below entry."
           : null
   const trailingStopValue = trailingPips.trim() ? Number.parseFloat(trailingPips) : null
-  const trailingStopError = trailingStopValue !== null && (!Number.isFinite(trailingStopValue) || trailingStopValue < 0)
+  const trailingStopError = !fundedTpRuleActive && trailingStopValue !== null && (!Number.isFinite(trailingStopValue) || trailingStopValue < 0)
     ? "Enter a trailing stop of zero or more pips."
     : null
   const riskPercentBase = isFundedAccount ? fundedBaseAmount : walletBalance
@@ -3351,6 +3363,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           pairs={pairs}
           onClose={() => setModifyTarget(null)}
           onSave={applyModify}
+          disableTrailing={fundedTpRuleActive}
+          minimumTpProfit={fundedMinimumTpProfit}
         />
       )}
 
@@ -4595,7 +4609,7 @@ setSelectedPair(p)
                 {showAdvancedOrderControls && (
                   <div className="mobile-order-advanced-options flex flex-col gap-2 rounded-lg border border-[#1a2640] bg-[#050b14] p-2 transition-all">
                     {/* Trailing stop */}
-                    <div className="flex flex-col gap-1.5">
+                    <div hidden={fundedTpRuleActive} className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between gap-3">
                         <label htmlFor="order-trailing-stop" className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-200">
                           <ArrowUpDown className="size-3.5" /> Trailing stop
@@ -4614,6 +4628,7 @@ setSelectedPair(p)
                       <p id="order-trailing-stop-help" className="text-[10px] leading-relaxed text-slate-400">Leave blank to keep this setting off.</p>
                       {trailingStopError && <p id="order-trailing-stop-error" className="text-[10px] font-semibold text-rose-300" role="alert">{trailingStopError}</p>}
                     </div>
+                    {fundedTpRuleActive && <p className="text-[10px] leading-relaxed text-slate-400">Trailing stops are disabled for funded accounts of $10,000 and above. Set Take Profit to at least ${fundedMinimumTpProfit.toFixed(2)}.</p>}
 
                     {/* Quick risk presets */}
                     <div className="border-t border-[#142032] pt-2">

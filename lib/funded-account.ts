@@ -2,7 +2,6 @@ import { contractSize, decimals } from "@/lib/forex-instruments"
 
 export const FUNDED_MAX_DRAWDOWN_PERCENT = 3
 export const FUNDED_SINGLE_TRADE_DRAWDOWN_PERCENT = 1
-
 const FUNDED_PLANS = [
   { baseAmount: 5_000, topUpAmount: 50 },
   { baseAmount: 10_000, topUpAmount: 100 },
@@ -71,6 +70,12 @@ export function getFundedMinimumTradeAmount(baseAmount: number): number {
   return Number.isFinite(baseAmount) && baseAmount >= 10_000
     ? Number((baseAmount * 0.5).toFixed(2))
     : 3_000
+}
+
+export function getFundedMinimumTakeProfit(baseAmount: number): number {
+  return Number.isFinite(baseAmount) && baseAmount >= 10_000
+    ? Number((baseAmount * 0.01).toFixed(2))
+    : 0
 }
 
 export function getFundedTopUpAmount(baseAmount: number): number {
