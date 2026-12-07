@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getPool } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
 import { getFundedBaseAmount } from "@/lib/funded-account"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 
 const VALID_STATUSES = new Set(["pending", "matched", "approved", "processing", "completed", "rejected", "cancelled"])
 const TERMINAL_STATUSES = new Set(["completed", "rejected", "cancelled"])
@@ -30,6 +31,10 @@ export async function POST(request: NextRequest) {
       if (!payout) {
         await client.query("ROLLBACK")
         return NextResponse.json({ success: false, error: "Payout request not found" }, { status: 404 })
+      }
+      if (isPayoutUnderAdminReview(payout.participant_email) && !["rejected", "cancelled"].includes(status)) {
+        await client.query("ROLLBACK")
+        return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
       }
       if (payout.status === status) {
         await client.query("COMMIT")

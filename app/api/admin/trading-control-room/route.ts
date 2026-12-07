@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getPool, query } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -260,11 +261,15 @@ export async function POST(request: NextRequest) {
       details = `Payment rejected for ${payment.rows[0].participant_email}: ${reason}`
     } else if (action === "mark-payout-processing") {
       const payoutId = body.payoutId as string
-      const result = await client.query("SELECT id, status FROM payout_requests WHERE id = $1 FOR UPDATE", [payoutId])
+      const result = await client.query("SELECT id, participant_email, status FROM payout_requests WHERE id = $1 FOR UPDATE", [payoutId])
       const payout = result.rows[0]
       if (!payout) {
         await client.query("ROLLBACK")
         return NextResponse.json({ success: false, error: "Payout request not found." }, { status: 404 })
+      }
+      if (isPayoutUnderAdminReview(payout.participant_email)) {
+        await client.query("ROLLBACK")
+        return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
       }
       if (!["pending", "matched", "approved"].includes(String(payout.status))) {
         await client.query("ROLLBACK")

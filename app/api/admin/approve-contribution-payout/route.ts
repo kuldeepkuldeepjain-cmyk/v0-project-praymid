@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getPool } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
+import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdminSession(request)
@@ -12,6 +13,11 @@ export async function POST(request: NextRequest) {
     }
 
     const db = getPool()!
+    const payoutRes = await db.query("SELECT participant_email FROM payout_requests WHERE id = $1", [payoutRequestId])
+    if (!payoutRes.rows[0]) return NextResponse.json({ success: false, error: "Payout request not found" }, { status: 404 })
+    if (isPayoutUnderAdminReview(payoutRes.rows[0].participant_email)) {
+      return NextResponse.json({ success: false, error: PAYOUT_REVIEW_MESSAGE }, { status: 403 })
+    }
 
     const subRes = await db.query(`SELECT id,status,screenshot_url,transaction_id FROM payment_submissions WHERE id=$1`, [paymentSubmissionId])
     const paymentSubmission = subRes.rows[0]

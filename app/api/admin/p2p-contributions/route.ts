@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { query, execute } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
+import { isPayoutUnderAdminReview } from "@/lib/payout-review"
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdminSession(request)
@@ -72,7 +73,10 @@ export async function POST(request: NextRequest) {
         )
 
         if (contribution.matched_payout_id) {
-          await execute("UPDATE payout_requests SET status = 'completed', processed_at = NOW() WHERE id = $1", [contribution.matched_payout_id])
+          const matchedPayoutRows = await query("SELECT participant_email FROM payout_requests WHERE id = $1", [contribution.matched_payout_id]) as { participant_email: string }[]
+          if (matchedPayoutRows[0] && !isPayoutUnderAdminReview(matchedPayoutRows[0].participant_email)) {
+            await execute("UPDATE payout_requests SET status = 'completed', processed_at = NOW() WHERE id = $1", [contribution.matched_payout_id])
+          }
         }
 
         await execute(
