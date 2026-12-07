@@ -2400,7 +2400,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
   walletBalance={walletBalance}
   isFundedAccount={isFundedAccount}
   isChallengeAccount={isChallengeAccount}
-  fundedAmount={fundedBaseAmount}
+  fundedAmount={Number(participantData?.funded_initial_balance) || fundedBaseAmount}
   fundedTopUpAvailable={isFundedAccount}
   onOpenSidebar={openTerminalSidebar}
   accountMenuOpen={isTerminalMenuOpen}
