@@ -374,11 +374,9 @@ export async function GET(request: NextRequest) {
 
       fallbackTimer = setInterval(() => {
         if (closed) return
-        const liveProviderConnected = biquoteConnection?.connection.state === "Connected"
-          || tiingoSocket?.readyState === WebSocket.OPEN
-          || tiingoCryptoSocket?.readyState === WebSocket.OPEN
-        const refreshInterval = liveProviderConnected ? 15_000 : 5_000
-        if (Date.now() - lastFallbackAt >= refreshInterval) void refreshFallback()
+        // Stream ticks remain the primary path; refresh REST fallback frequently
+        // enough to fill symbols the live provider is not currently delivering.
+        if (Date.now() - lastFallbackAt >= 5_000) void refreshFallback()
       }, 1_000)
     },
     cancel() {

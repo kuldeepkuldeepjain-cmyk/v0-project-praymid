@@ -4522,7 +4522,7 @@ setSelectedPair(p)
 		                  </p>
 		                  {lotSizeError && <p id="order-lot-size-error" className="text-[10px] font-semibold text-rose-300" role="alert">{lotSizeError}</p>}
 		                  <div className="terminal-order-size-dock flex items-stretch overflow-hidden rounded-lg border border-[#1a2640] bg-[#070a10]" role="group" aria-label="Quick trade sizes">
-		                    {["0.01","0.10","0.50","1.00","5.00","10.00"].map(l => (
+		                    {["0.01","0.10","1.00"].map(l => (
 		                      <button key={l} type="button" onClick={() => {
 		                        const requestedLots = Number.parseFloat(l)
 		                        setLotSize(Math.max(requestedLots, isFundedAccount ? minimumFundedLots : 0.01).toFixed(2))
