@@ -21,7 +21,7 @@ import mobileControlsStyles from "./mobile-terminal-controls.module.css"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { CHART_TIMEFRAMES, useTerminalCandles, type TimeFrame } from "@/hooks/use-terminal-candles"
 import { clearParticipantAuth, participantFetch } from "@/lib/auth"
-import { calculateChallengeMargin } from "@/lib/challenge-account"
+import { calculateChallengeMargin, calculateChallengePnl } from "@/lib/challenge-account"
 import {
   FUNDED_MAX_DRAWDOWN_PERCENT,
   applyFundedSpread,
@@ -1963,7 +1963,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       await new Promise((resolve) => setTimeout(resolve, 400))
     }
     console.error("[v0] Trade persistence failed:", label, lastError)
-    showToast("error", `${label} could not be confirmed by the server. Refresh before placing another order.`)
+    showToast("error", `${label} failed: ${lastError || "the server could not confirm the request"}`)
     return false
   }, [showToast])
 
@@ -2610,7 +2610,6 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 	      const pendingSaved = await persistPendingOrder(order)
 	      if (!pendingSaved) {
 	        setPendingOrders(prev => prev.filter(item => item.id !== order.id))
-	        showToast("error", `${order.orderType.replace("_", " ")} was rejected by the trading engine.`)
 	      } else {
 	        showToast("success", `${order.orderType.replace("_", " ")} accepted by the trading engine: ${pairSymbol} @ ${fmt(order.targetPrice, pairSymbol)}`)
 	      }
@@ -2647,7 +2646,6 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 	        openTradesRef.current = openTradesRef.current.filter(item => item.id !== trade.id)
 	        setOpenTrades(prev => prev.filter(item => item.id !== trade.id))
 	        setWalletBalance(prev => prev + margin)
-	        showToast("error", `${pairSymbol} order was rejected by the trading engine. Margin was released.`)
 	        confirmInFlight.current = false
 	        setConfirmLoading(false)
 	        return
@@ -2690,7 +2688,30 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     return
   }
   const lev = effectiveLeverage
-  const price  = dir === "BUY" ? selectedPair.ask : selectedPair.bid
+  const price = dir === "BUY" ? selectedPair.ask : selectedPair.bid
+  const slNum = sl.trim() ? Number.parseFloat(sl) : null
+  const tpNum = tp.trim() ? Number.parseFloat(tp) : null
+  if ((slNum !== null && (!Number.isFinite(slNum) || slNum <= 0)) || (tpNum !== null && (!Number.isFinite(tpNum) || tpNum <= 0))) {
+    showToast("error", "Use valid numbers for Stop Loss and Take Profit")
+    setMobileTab("order")
+    return
+  }
+  if ((slNum !== null && (dir === "BUY" ? slNum >= price : slNum <= price)) || (tpNum !== null && (dir === "BUY" ? tpNum <= price : tpNum >= price))) {
+    showToast("error", "Stop Loss and Take Profit must be on the correct side of the entry price")
+    setMobileTab("order")
+    return
+  }
+  if (fundedTpRuleActive) {
+    const quoteRates = Object.fromEntries(pairs.map(({ symbol, bid, ask }) => [symbol, { bid, ask }]))
+    const projectedProfit = tpNum === null ? Number.NaN : calculateChallengePnl(selectedPair.symbol, dir, lot, price, tpNum, 0, quoteRates).pnl
+    if (!Number.isFinite(projectedProfit) || projectedProfit < fundedMinimumTpProfit) {
+      const message = `Set a Take Profit worth at least $${fundedMinimumTpProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })} before placing this funded trade.`
+      setTradeRestrictionNotice(message)
+      showToast("error", message)
+      setMobileTab("order")
+      return
+    }
+  }
   const margin = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount || isFundedAccount ? pairs : undefined)
   if (isFundedAccount && margin < fundedMinimumTradeAmount) {
   const message = `This funded account requires at least ${fundedMinimumTradeLabel} in margin per trade. Increase your position size before placing this trade.`
@@ -2704,7 +2725,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     setMobileTab("order")
     return
   }
-  requestConfirm(dir, lot, lev, price, null, null, null, false)
+  requestConfirm(dir, lot, lev, price, slNum, tpNum, null, false)
   }
 
   const setOrderDirection = (nextDirection: TradeDirection) => {
