@@ -8,6 +8,7 @@ import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPri
 import {
   applyFundedRateMap,
   getFundedBaseAmount,
+  getFundedMinimumTakeProfit,
   getFundedMinimumTradeAmount,
   isFundedDrawdownBreached,
   isFundedSingleTradeLossReached,
@@ -52,6 +53,28 @@ function areTradeStopsValid(direction: unknown, price: number, stopLoss: unknown
   const validSl = sl === null || (Number.isFinite(sl) && sl > 0 && (direction === "BUY" ? sl < price : sl > price))
   const validTp = tp === null || (Number.isFinite(tp) && tp > 0 && (direction === "BUY" ? tp > price : tp < price))
   return validSl && validTp
+}
+
+function getFundedTakeProfitError(
+  baseAmount: number,
+  pair: string,
+  direction: "BUY" | "SELL",
+  lotSize: number,
+  entryPrice: number,
+  takeProfit: unknown,
+  rates: Record<string, { bid: number; ask: number }> | null | undefined,
+) {
+  const minimumProfit = getFundedMinimumTakeProfit(baseAmount)
+  if (!minimumProfit) return null
+  if (takeProfit === null || takeProfit === undefined || takeProfit === "") {
+    return `Funded accounts of $10,000 and above require a Take Profit worth at least $${minimumProfit.toLocaleString("en-US")} (1% of the account size).`
+  }
+  const result = calculateChallengePnl(pair, direction, lotSize, entryPrice, Number(takeProfit), 0, rates)
+  if (!Number.isFinite(result.pnl)) return "A fresh currency conversion quote is required to validate the funded Take Profit."
+  if (result.pnl < minimumProfit) {
+    return `Take Profit must target at least $${minimumProfit.toLocaleString("en-US")} in profit (1% of the funded account size).`
+  }
+  return null
 }
 
 function utcDateColumnKey(value: unknown) {
@@ -104,7 +127,18 @@ export async function GET(req: NextRequest) {
       [email]
     )
 
-    const open = rows.filter((r: any) => r.status === "open").map(toOpenTrade)
+    const participantResult = await db.query(
+      `SELECT account_type, account_balance, funded_amount, funded_initial_balance
+       FROM participants WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+      [email],
+    )
+    const participant = participantResult.rows[0]
+    const fundedBase = Number(participant?.funded_initial_balance)
+      || getFundedBaseAmount(participant?.account_balance, participant?.funded_amount)
+    const disableTrailing = participant?.account_type === "funded" && fundedBase >= 10_000
+    const open = rows.filter((r: any) => r.status === "open").map((row: any) =>
+      toOpenTrade(disableTrailing ? { ...row, trailing_stop_pips: null } : row),
+    )
     const pending = rows.filter((r: any) => r.status === "pending").map(toPendingOrder)
     const closed = rows.filter((r: any) => r.status === "closed").map(toClosedTrade).slice(0, 100)
 
@@ -149,7 +183,7 @@ export async function POST(req: NextRequest) {
     if (action === "pending" && (typeof trade.orderType !== "string" || !allowedOrderTypes.has(trade.orderType))) {
       return NextResponse.json({ success: false, error: "Unsupported pending order type" }, { status: 400 })
     }
-    const numericTradeFields = [trade.lotSize, trade.leverage, trade.openPrice, trade.targetPrice, trade.margin, trade.sl, trade.tp].filter((value) => value !== undefined && value !== null)
+    const numericTradeFields = [trade.lotSize, trade.leverage, trade.openPrice, trade.targetPrice, trade.margin, trade.sl, trade.tp, trade.trailingStopPips].filter((value) => value !== undefined && value !== null)
     if (numericTradeFields.some((value) => typeof value !== "number" || !Number.isFinite(value))) {
       return NextResponse.json({ success: false, error: "Invalid trade values" }, { status: 400 })
     }
@@ -193,6 +227,13 @@ export async function POST(req: NextRequest) {
     const participantId = participant?.id ?? null
     const isChallengeAccount = participant?.account_type === "challenge"
     const isFundedAccount = participant?.account_type === "funded"
+    const fundedBase = isFundedAccount
+      ? Number(participant?.funded_initial_balance) || getFundedBaseAmount(participant?.account_balance, participant?.funded_amount)
+      : 0
+    const requiresFundedTakeProfit = isFundedAccount && fundedBase >= 10_000
+    if ((action === "open" || action === "pending") && requiresFundedTakeProfit && trade.trailingStopPips !== null && trade.trailingStopPips !== undefined && Number(trade.trailingStopPips) !== 0) {
+      return NextResponse.json({ success: false, error: "Trailing stops are not allowed on funded accounts of $10,000 or more." }, { status: 400 })
+    }
     const challengePlan = isChallengeAccount ? getChallengePlan(participant?.challenge_plan_key) : null
     if ((action === "open" || action === "pending") && isChallengeAccount && participant.challenge_status !== "active") {
       return NextResponse.json({ success: false, error: "Challenge trading is available only while your evaluation is active." }, { status: 403 })
@@ -210,7 +251,7 @@ export async function POST(req: NextRequest) {
     }
     let challengeRates: Awaited<ReturnType<typeof getLiveChallengeRates>> = null
     let challengeExecutionPrice: number | null = null
-    if (action === "open" || action === "partial_close") {
+    if (action === "open" || action === "pending" || action === "partial_close") {
       const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
       const fundedBase = Number(participant?.funded_initial_balance)
         || getFundedBaseAmount(participant?.account_balance, participant?.funded_amount)
@@ -231,6 +272,11 @@ export async function POST(req: NextRequest) {
       if (!validStopLoss || !validTakeProfit) {
         return NextResponse.json({ success: false, error: "Stop loss and take profit must be valid for the verified execution price." }, { status: 400 })
       }
+    }
+    if ((action === "open" || action === "pending") && requiresFundedTakeProfit) {
+      const entry = action === "pending" ? Number(trade.targetPrice) : Number(challengeExecutionPrice)
+      const takeProfitError = getFundedTakeProfitError(fundedBase, trade.pair, trade.direction, Number(trade.lotSize), entry, trade.tp, challengeRates)
+    if (takeProfitError) return NextResponse.json({ success: false, error: takeProfitError }, { status: takeProfitError.startsWith("A fresh") ? 503 : 400 })
     }
 
     const riskCheckedTrade = action === "open" && challengeExecutionPrice !== null
@@ -1105,21 +1151,33 @@ export async function PATCH(req: NextRequest) {
       }
     } else if (action === "modify") {
       const { sl, tp, trailingStopPips } = body
-      const current = await db.query(
-        "SELECT pair, direction, open_price, lot_size FROM forex_trades WHERE id = $1 AND LOWER(participant_email) = LOWER($2) AND status = 'open'",
-        [id, participant_email],
-      )
-      if (!current.rows[0]) return NextResponse.json({ success: false, error: "Open trade not found" }, { status: 404 })
-      const entry = Number(current.rows[0].open_price)
-      const direction = current.rows[0].direction
-      const validSl = sl === null || sl === undefined || (Number.isFinite(Number(sl)) && (direction === "BUY" ? Number(sl) < entry : Number(sl) > entry))
-      const validTp = tp === null || tp === undefined || (Number.isFinite(Number(tp)) && (direction === "BUY" ? Number(tp) > entry : Number(tp) < entry))
-      if (!validSl || !validTp) return NextResponse.json({ success: false, error: "Stop loss and take profit must be valid for the trade direction" }, { status: 400 })
-      const result = await db.query(
-        `UPDATE forex_trades SET sl = $1, tp = $2, trailing_stop_pips = $3, updated_at = NOW()
-         WHERE id = $4 AND LOWER(participant_email) = LOWER($5) AND status = 'open'`,
-        [sl, tp, trailingStopPips, id, participant_email]
-      )
+  const current = await db.query(
+  "SELECT pair, direction, open_price, lot_size FROM forex_trades WHERE id = $1 AND LOWER(participant_email) = LOWER($2) AND status = 'open'",
+  [id, participant_email],
+  )
+  if (!current.rows[0]) return NextResponse.json({ success: false, error: "Open trade not found" }, { status: 404 })
+  const entry = Number(current.rows[0].open_price)
+  const direction = current.rows[0].direction
+  const fundedRule = accountRuleResult.rows[0]
+  const fundedBase = Number(fundedRule?.funded_initial_balance)
+    || getFundedBaseAmount(fundedRule?.account_balance, fundedRule?.funded_amount)
+  const requiresFundedTakeProfit = isFundedAccount && fundedBase >= 10_000
+  if (requiresFundedTakeProfit && trailingStopPips !== null && trailingStopPips !== undefined && Number(trailingStopPips) !== 0) {
+    return NextResponse.json({ success: false, error: "Trailing stops are not allowed on funded accounts of $10,000 or more." }, { status: 400 })
+  }
+  const validSl = sl === null || sl === undefined || (Number.isFinite(Number(sl)) && (direction === "BUY" ? Number(sl) < entry : Number(sl) > entry))
+  const validTp = tp === null || tp === undefined || (Number.isFinite(Number(tp)) && (direction === "BUY" ? Number(tp) > entry : Number(tp) < entry))
+  if (!validSl || !validTp) return NextResponse.json({ success: false, error: "Stop loss and take profit must be valid for the trade direction" }, { status: 400 })
+  if (requiresFundedTakeProfit) {
+    const rates = applyFundedRateMap(await getLiveChallengeRates(req.nextUrl.origin), "funded", fundedBase)
+    const takeProfitError = getFundedTakeProfitError(fundedBase, current.rows[0].pair, direction, Number(current.rows[0].lot_size), entry, tp, rates)
+    if (takeProfitError) return NextResponse.json({ success: false, error: takeProfitError }, { status: 400 })
+  }
+  const result = await db.query(
+  `UPDATE forex_trades SET sl = $1, tp = $2, trailing_stop_pips = $3, updated_at = NOW()
+  WHERE id = $4 AND LOWER(participant_email) = LOWER($5) AND status = 'open'`,
+  [sl, tp, requiresFundedTakeProfit ? null : trailingStopPips, id, participant_email]
+  )
       if (result.rowCount !== 1) return NextResponse.json({ success: false, error: "Open trade not found" }, { status: 404 })
     } else if (action === "fill") {
       const accountTypeResult = await db.query(
@@ -1299,9 +1357,13 @@ export async function PATCH(req: NextRequest) {
           if (!areTradeStopsValid(pending.direction, executionPrice, pending.sl, pending.tp)) {
             throw Object.assign(new Error("Stop loss or take profit is invalid at the verified fill price."), { status: 400 })
           }
-          const margin = calculateChallengeMargin(pending.pair, Number(pending.lot_size), executionPrice, Number(pending.leverage), rates)
           const fundedBase = Number(account.funded_initial_balance)
             || getFundedBaseAmount(account.account_balance, account.funded_amount)
+          if (fundedBase >= 10_000) {
+            const takeProfitError = getFundedTakeProfitError(fundedBase, pending.pair, pending.direction, Number(pending.lot_size), executionPrice, pending.tp, rates)
+            if (takeProfitError) throw Object.assign(new Error(takeProfitError), { status: 400 })
+          }
+          const margin = calculateChallengeMargin(pending.pair, Number(pending.lot_size), executionPrice, Number(pending.leverage), rates)
           const minimumAmount = getFundedMinimumTradeAmount(fundedBase)
           if (margin < minimumAmount) {
             throw Object.assign(new Error(`Funded accounts require at least $${minimumAmount.toLocaleString("en-US")} in margin per trade.`), { status: 400 })
