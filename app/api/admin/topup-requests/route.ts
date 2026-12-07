@@ -246,6 +246,7 @@ export async function POST(req: NextRequest) {
                funded_initial_balance = $4, funded_amount = $4,
                funded_breach_status = 'clear', funded_breach_at = NULL,
                funded_breach_balance = NULL, funded_breach_equity = NULL,
+               account_frozen = false, is_frozen = false, status = 'active',
                challenge_status = 'not_started', challenge_plan_key = NULL,
                challenge_failed_at = NULL, challenge_started_at = NULL,
                challenge_passed_at = NULL, challenge_passed_equity = NULL, updated_at = NOW()
