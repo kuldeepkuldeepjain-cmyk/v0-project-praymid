@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { withTransaction } from "@/lib/db"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
-import { getFundedBaseAmount, getFundedMinimumBalance } from "@/lib/funded-account"
+import { applyFundedRateMap, getFundedBaseAmount, getFundedMinimumBalance } from "@/lib/funded-account"
 
 export async function POST(req: NextRequest) {
   const auth = await requireParticipantSession(req)
@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
          FROM forex_trades WHERE participant_id = $1 AND status = 'open'`,
         [account.id],
       )
-      const openPnl = getChallengeOpenPositionPnl(openPositions, liveRates)
+      const accountRates = applyFundedRateMap(liveRates, account.account_type, initialBalance)
+      const openPnl = getChallengeOpenPositionPnl(openPositions, accountRates)
       if (!openPnl.complete) {
         return NextResponse.json({ success: false, error: "Fresh market quotes are required to verify funded-account equity." }, { status: 503 })
       }

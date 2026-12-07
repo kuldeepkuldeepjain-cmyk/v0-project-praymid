@@ -6,6 +6,7 @@ import { liquidateFundedAccountIfBreached } from "@/lib/funded-liquidation"
 import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
 import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
+  applyFundedRateMap,
   getFundedBaseAmount,
   getFundedMinimumTradeAmount,
   isFundedDrawdownBreached,
@@ -210,7 +211,10 @@ export async function POST(req: NextRequest) {
     let challengeRates: Awaited<ReturnType<typeof getLiveChallengeRates>> = null
     let challengeExecutionPrice: number | null = null
     if (action === "open" || action === "partial_close") {
-      challengeRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedBase = Number(participant?.funded_initial_balance)
+        || getFundedBaseAmount(participant?.account_balance, participant?.funded_amount)
+      challengeRates = applyFundedRateMap(liveRates, participant?.account_type, fundedBase)
       if (!challengeRates) {
         return NextResponse.json({ success: false, error: "A fresh server-side market quote is required for trade execution." }, { status: 503 })
       }
@@ -848,7 +852,11 @@ export async function PATCH(req: NextRequest) {
         [participant_email],
       )
       const isChallengeAccount = accountTypeResult.rows[0]?.account_type === "challenge"
-      const challengeRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedRule = accountRuleResult.rows[0]
+      const pricingBase = Number(fundedRule?.funded_initial_balance)
+        || getFundedBaseAmount(fundedRule?.account_balance, fundedRule?.funded_amount)
+      const challengeRates = applyFundedRateMap(liveRates, fundedRule?.account_type, pricingBase)
       if (!challengeRates) {
         return NextResponse.json({ success: false, error: "A fresh server-side market quote is required to close this trade." }, { status: 503 })
       }
@@ -1116,7 +1124,11 @@ export async function PATCH(req: NextRequest) {
         [participant_email],
       )
       const isChallengeAccount = accountTypeResult.rows[0]?.account_type === "challenge"
-      const rates = await getLiveChallengeRates(req.nextUrl.origin)
+      const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+      const fundedRule = accountRuleResult.rows[0]
+      const fundedBase = Number(fundedRule?.funded_initial_balance)
+        || getFundedBaseAmount(fundedRule?.account_balance, fundedRule?.funded_amount)
+      const rates = applyFundedRateMap(liveRates, fundedRule?.account_type, fundedBase)
       if (!rates) return NextResponse.json({ success: false, error: "A fresh server-side market quote is required to fill this order." }, { status: 503 })
       if (isChallengeAccount) {
         const plan = getChallengePlan(accountTypeResult.rows[0]?.challenge_plan_key)

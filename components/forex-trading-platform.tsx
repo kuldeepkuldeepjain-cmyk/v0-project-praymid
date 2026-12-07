@@ -24,6 +24,7 @@ import { clearParticipantAuth, participantFetch } from "@/lib/auth"
 import { calculateChallengeMargin } from "@/lib/challenge-account"
 import {
   FUNDED_MAX_DRAWDOWN_PERCENT,
+  applyFundedSpread,
   getFundedBaseAmount,
   getFundedMinimumBalance,
   getFundedMinimumTradeAmount,
@@ -2015,7 +2016,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       if (hasProviderTime && previousProviderTime > 0 && suppliedTime + 1_000 < previousProviderTime) continue
       if (!source.includes("websocket") && previousSource.includes("websocket") && receivedAt - previousReceivedAt < 15_000) continue
 
-      acceptedRates[symbol] = rate
+      acceptedRates[symbol] = applyFundedSpread(rate, symbol, isFundedAccount ? "funded" : "normal", fundedAmount)
       acceptedTimes[symbol] = hasProviderTime ? suppliedTime : receivedAt
       if (hasProviderTime) providerRateTimesRef.current[symbol] = Math.max(previousProviderTime, suppliedTime)
       if (source) {
@@ -2062,7 +2063,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       setLastUpdated(new Date(receivedAt))
     }
     if (acceptedFreshSymbols.size > 0) setTickCount((count) => count + 1)
-  }, [hasFreshRate])
+  }, [hasFreshRate, isFundedAccount, fundedAmount])
 
   // REST is reserved for stream recovery and fills instruments not covered by live ticks.
   const fetchRates = useCallback(async () => {
