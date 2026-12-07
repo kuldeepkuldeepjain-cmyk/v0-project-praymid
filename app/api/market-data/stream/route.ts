@@ -119,6 +119,7 @@ export async function GET(request: NextRequest) {
   const encoder = new TextEncoder()
   let closed = false
   let fallbackTimer: ReturnType<typeof setInterval> | undefined
+  let heartbeatTimer: ReturnType<typeof setInterval> | undefined
   let tiingoSocket: WebSocket | undefined
   let tiingoCryptoSocket: WebSocket | undefined
   let biquoteConnection: ReturnType<typeof createBiquoteConnection> | undefined
@@ -135,6 +136,15 @@ export async function GET(request: NextRequest) {
         if (!closed) controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
       }
       const sendStatus = (status: string, provider: string) => send("status", { status, provider, ts: Date.now() })
+      heartbeatTimer = setInterval(() => {
+        if (closed) return
+        try {
+          controller.enqueue(encoder.encode(": keep-alive\n\n"))
+        } catch {
+          closed = true
+          if (heartbeatTimer) clearInterval(heartbeatTimer)
+        }
+      }, 15_000)
       const sendTick = (pair: string) => {
         const rate = payload.rates[pair]
         if (!rate) return
@@ -313,6 +323,7 @@ export async function GET(request: NextRequest) {
     cancel() {
       closed = true
       if (fallbackTimer) clearInterval(fallbackTimer)
+      if (heartbeatTimer) clearInterval(heartbeatTimer)
       tiingoSocket?.close()
       tiingoCryptoSocket?.close()
       void biquoteConnection?.connection.stop()
@@ -322,6 +333,7 @@ export async function GET(request: NextRequest) {
   request.signal.addEventListener("abort", () => {
     closed = true
     if (fallbackTimer) clearInterval(fallbackTimer)
+    if (heartbeatTimer) clearInterval(heartbeatTimer)
     tiingoSocket?.close()
     tiingoCryptoSocket?.close()
     void biquoteConnection?.connection.stop()

@@ -2106,7 +2106,18 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     }
   }, [applyRateMap, hasFreshRate, lastUpdated])
 
-  useMarketDataStream(applyRateMap, fetchRates)
+  const marketStreamStatus = useMarketDataStream(applyRateMap, fetchRates)
+  const marketConnectionLabel = online
+    ? "Live quotes"
+    : marketStreamStatus === "connecting"
+      ? "Connecting to live feed"
+      : marketStreamStatus === "reconnecting"
+        ? "Reconnecting live feed"
+        : marketStreamStatus === "connected"
+          ? "Feed connected · awaiting quote"
+          : marketStreamStatus === "fallback"
+            ? "Using quote fallback"
+            : "Live feed unavailable"
 
   useEffect(() => {
     const freshnessTimer = setInterval(() => {
@@ -3282,7 +3293,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
             <span className="text-xs font-black text-white tracking-wide">{selectedPair.symbol} Overview</span>
           </div>
           <span className="text-[9px] font-bold text-slate-400">
-            {online ? "● Market Live" : "○ Market Closed"}
+            {online ? "● Market Live" : `○ ${marketConnectionLabel}`}
           </span>
         </div>
 
@@ -5204,7 +5215,7 @@ setSelectedPair(p)
       </Dialog>
 
       <div className="reference-statusbar shrink-0">
-        <span><i style={{ background: online ? "#10b981" : "#94a3b8" }} />{online ? "Live quotes" : "Waiting for quote"}</span>
+        <span><i style={{ background: online ? "#10b981" : "#94a3b8" }} />{marketConnectionLabel}</span>
         <strong style={{ color: "#62a9e8", borderColor: "rgba(98,169,232,.3)" }}>Simulated execution</strong>
         <span className="reference-status-spacer" />
         <span>Feed: {selectedPair?.quoteSource ?? "awaiting provider"}</span>
