@@ -2416,11 +2416,16 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
   setShowTopUpModal(true)
   }}
   isFrozen={isFundedAccountBreached || (isChallengeAccount && participantData?.challenge_status !== "active") || (!isFundedAccount && !isChallengeAccount && Boolean(participantData?.account_frozen || participantData?.is_frozen || participantData?.status === "frozen"))}
-  onAccountFrozen={() => {
+  onAccountFrozen={(accountType) => {
   setParticipantData((prev: any) => {
   if (!prev) return prev
   const updated = isFundedAccount
-  ? { ...prev, funded_breach_status: "breached", account_balance: 0 }
+  ? {
+      ...prev,
+      ...(accountType === "normal" ? { account_type: "normal", funded_amount: null, funded_initial_balance: null } : {}),
+      funded_breach_status: "breached",
+      account_balance: 0,
+    }
   : { ...prev, account_frozen: true, is_frozen: true, status: "frozen" }
   try { localStorage.setItem("participantData", JSON.stringify(updated)) } catch {}
   return updated

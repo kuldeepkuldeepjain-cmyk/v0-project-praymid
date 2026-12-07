@@ -1512,7 +1512,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   fundedAmount?: number
   isFrozen?: boolean
   onBalanceUpdated?: (newBalance: number) => void
-  onAccountFrozen?: () => void
+  onAccountFrozen?: (accountType?: string) => void
   onAddFunds?: () => void
   onOpenSidebar?: () => void
   accountMenuOpen?: boolean
@@ -2383,10 +2383,19 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
             onBalanceUpdated?.(settledBalance)
             setTimeout(() => { suppressExternalSync.current = false }, 800)
           }
+          const convertedToNormal = settled.accountType === "normal"
+          if (convertedToNormal) {
+            openTradesRef.current = []
+            setOpenTrades([])
+            setPendingOrders([])
+            onAccountFrozen?.("normal")
+          }
 
           showToast(
             reason === "tp" ? "success" : "error",
-            `${icons[reason as keyof typeof icons]} — ${trade.pair} ${trade.direction}: ${finalPnl >= 0 ? "+" : ""}$${finalPnl.toFixed(2)} (${finalPips >= 0 ? "+" : ""}${finalPips.toFixed(1)} pips)`
+            convertedToNormal
+              ? `1% single-trade loss breach — account reset to Normal with $0.00 balance.`
+              : `${icons[reason as keyof typeof icons]} — ${trade.pair} ${trade.direction}: ${finalPnl >= 0 ? "+" : ""}$${finalPnl.toFixed(2)} (${finalPips >= 0 ? "+" : ""}${finalPips.toFixed(1)} pips)`
           )
         })()
 
@@ -4522,7 +4531,7 @@ setSelectedPair(p)
 		                  </p>
 		                  {lotSizeError && <p id="order-lot-size-error" className="text-[10px] font-semibold text-rose-300" role="alert">{lotSizeError}</p>}
 		                  <div className="terminal-order-size-dock flex items-stretch overflow-hidden rounded-lg border border-[#1a2640] bg-[#070a10]" role="group" aria-label="Quick trade sizes">
-		                    {["0.01","0.10","0.50","1.00","5.00","10.00"].map(l => (
+		                    {["0.01","0.10","1.00"].map(l => (
 		                      <button key={l} type="button" onClick={() => {
 		                        const requestedLots = Number.parseFloat(l)
 		                        setLotSize(Math.max(requestedLots, isFundedAccount ? minimumFundedLots : 0.01).toFixed(2))
