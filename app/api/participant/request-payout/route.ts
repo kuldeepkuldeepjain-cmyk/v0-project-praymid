@@ -3,6 +3,7 @@ import { getPool, query } from "@/lib/db"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { getFundedBaseAmount, getFundedPayoutAmount } from "@/lib/funded-account"
 import { enforceRateLimit, getActiveRestriction, getSecurityContext, recordSecurityEvent } from "@/lib/security"
+import { getAdminReviewWithdrawalHold } from "@/lib/withdrawal-holds"
 
 const SUPPORTED_METHODS = ["BEP20", "TRC20", "ERC20", "INR", "DIRECT"] as const
 
@@ -43,6 +44,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const email = auth.email.toLowerCase().trim()
+    const adminReviewHold = getAdminReviewWithdrawalHold(email)
+    if (adminReviewHold) {
+      return NextResponse.json({ success: false, error: adminReviewHold, message: adminReviewHold }, { status: 403 })
+    }
     const restriction = await getActiveRestriction(email, "withdrawal")
     if (restriction) {
       await recordSecurityEvent({ eventType: "withdrawal_blocked_restriction", actorType: "participant", actorEmail: email, request, riskScore: 100, metadata: { restrictionType: restriction.restrictionType } })
