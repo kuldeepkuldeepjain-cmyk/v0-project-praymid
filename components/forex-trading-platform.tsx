@@ -27,6 +27,7 @@ import {
   applyFundedSpread,
   getFundedBaseAmount,
   getFundedMinimumBalance,
+  getFundedMinimumTakeProfit,
   getFundedMinimumTradeAmount,
   getFundedTradeRiskAmount,
   isFundedSingleTradeLossReached,
