@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import WebSocket from "ws"
+import { Redis } from "@upstash/redis"
 import { createBiquoteConnection, type BiquoteTick } from "@/lib/biquote"
 import { PAIRS_CONFIG } from "@/lib/forex-instruments"
 
@@ -14,6 +15,11 @@ const TIINGO_SYMBOLS = [
 const TIINGO_CRYPTO_SYMBOLS = ["btcusd", "ethusd", "bnbusd"]
 const LIVE_SOURCE_NAMES = new Set(["tiingo", "twelve-data", "yahoo", "gold-api"])
 const MAX_FALLBACK_QUOTE_AGE_MS = 90_000
+const mt5RedisUrl = process.env.KV_REST_API_URL
+const mt5RedisToken = process.env.KV_REST_API_TOKEN
+const mt5Redis = mt5RedisUrl && mt5RedisToken ? new Redis({ url: mt5RedisUrl, token: mt5RedisToken }) : null
+const MT5_REDIS_KEY = "market-data:mt5:latest"
+const MT5_MAX_AGE_MS = 15_000
 
 type LiveRate = { bid: number; ask: number; mid: number; change: number; high: number; low: number; open: number }
 type RatesPayload = {
@@ -42,6 +48,33 @@ function providerTimestamp(value: unknown): number | null {
 
 function rateChange(mid: number, open: number) {
   return open > 0 ? ((mid - open) / open) * 100 : 0
+}
+
+type StoredMt5Tick = { bid: number; ask: number; mid: number; timestamp: number }
+
+function applyMt5Tick(payload: RatesPayload, pair: string, tick: StoredMt5Tick) {
+  if (!Number.isFinite(tick.bid) || !Number.isFinite(tick.ask) || !Number.isFinite(tick.mid)) return false
+  if (tick.bid <= 0 || tick.ask < tick.bid || tick.timestamp < Date.now() - MT5_MAX_AGE_MS) return false
+  const previousTime = payload.quoteTimes?.[pair] ?? 0
+  if (tick.timestamp <= previousTime) return false
+
+  const previous = payload.rates[pair]
+  const open = previous?.open ?? tick.mid
+  payload.rates[pair] = {
+    bid: tick.bid,
+    ask: tick.ask,
+    mid: tick.mid,
+    change: rateChange(tick.mid, open),
+    high: Math.max(previous?.high ?? tick.mid, tick.mid),
+    low: Math.min(previous?.low ?? tick.mid, tick.mid),
+    open,
+  }
+  payload.sources = { ...payload.sources, [pair]: "mt5-live" }
+  payload.quoteTimes = { ...payload.quoteTimes, [pair]: tick.timestamp }
+  payload.ts = tick.timestamp
+  payload.source = "live-mt5-webrequest"
+  payload.provider = "MetaTrader 5"
+  return true
 }
 
 function applyBiquoteTick(payload: RatesPayload, tick: BiquoteTick) {
@@ -120,6 +153,7 @@ export async function GET(request: NextRequest) {
   let closed = false
   let fallbackTimer: ReturnType<typeof setInterval> | undefined
   let heartbeatTimer: ReturnType<typeof setInterval> | undefined
+  let mt5Timer: ReturnType<typeof setInterval> | undefined
   let tiingoSocket: WebSocket | undefined
   let tiingoCryptoSocket: WebSocket | undefined
   let biquoteConnection: ReturnType<typeof createBiquoteConnection> | undefined
@@ -158,6 +192,28 @@ export async function GET(request: NextRequest) {
           source: payload.source,
           provider: payload.provider,
         })
+      }
+      let mt5PollInFlight = false
+      const pollMt5 = async () => {
+        if (closed || mt5PollInFlight || !mt5Redis) return
+        mt5PollInFlight = true
+        try {
+          const stored = await mt5Redis.hgetall<Record<string, string>>(MT5_REDIS_KEY)
+          for (const [pair, serialized] of Object.entries(stored ?? {})) {
+            try {
+              const tick = JSON.parse(serialized) as StoredMt5Tick
+              if (!applyMt5Tick(payload, pair, tick)) continue
+              lastWebSocketTickAt[pair] = Date.now()
+              sendTick(pair)
+            } catch {
+              // Ignore malformed cached ticks; the REST/provider stream remains available.
+            }
+          }
+        } catch {
+          sendStatus("fallback", "MT5 feed storage unavailable")
+        } finally {
+          mt5PollInFlight = false
+        }
       }
       const freshFallbackSymbols = (rates: Record<string, LiveRate>, sources: Record<string, string> = {}, quoteTimes: Record<string, number | null> = {}) => {
         const now = Date.now()
@@ -311,6 +367,11 @@ export async function GET(request: NextRequest) {
         sendStatus("fallback", "REST rate fallback")
       }
 
+      if (mt5Redis) {
+        void pollMt5()
+        mt5Timer = setInterval(() => void pollMt5(), 1_000)
+      }
+
       fallbackTimer = setInterval(() => {
         if (closed) return
         const liveProviderConnected = biquoteConnection?.connection.state === "Connected"
@@ -324,6 +385,7 @@ export async function GET(request: NextRequest) {
       closed = true
       if (fallbackTimer) clearInterval(fallbackTimer)
       if (heartbeatTimer) clearInterval(heartbeatTimer)
+      if (mt5Timer) clearInterval(mt5Timer)
       tiingoSocket?.close()
       tiingoCryptoSocket?.close()
       void biquoteConnection?.connection.stop()
