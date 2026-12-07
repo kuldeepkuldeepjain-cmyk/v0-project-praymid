@@ -7,6 +7,7 @@ import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getC
 import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
   getFundedBaseAmount,
+  getFundedMinimumTradeAmount,
   isFundedDrawdownBreached,
   isFundedSingleTradeLossReached,
 } from "@/lib/funded-account"
@@ -282,8 +283,13 @@ export async function POST(req: NextRequest) {
         }
         const margin = calculateChallengeMargin(trade.pair, Number(trade.lotSize), executionPrice, Number(trade.leverage), challengeRates)
         if (!Number.isFinite(margin) || margin <= 0) throw Object.assign(new Error("Invalid margin"), { status: 400 })
-        if (account.account_type === "funded" && margin < 3000) {
-          throw Object.assign(new Error("Funded accounts require a minimum order amount of 3000."), { status: 400 })
+        if (account.account_type === "funded") {
+          const fundedBase = Number(account.funded_initial_balance)
+            || getFundedBaseAmount(account.account_balance, account.funded_amount)
+          const minimumAmount = getFundedMinimumTradeAmount(fundedBase)
+          if (margin < minimumAmount) {
+            throw Object.assign(new Error(`Funded accounts require at least $${minimumAmount.toLocaleString("en-US")} in margin per trade.`), { status: 400 })
+          }
         }
         if (accountIsChallenge && trade.leverage > (accountChallengePlan?.leverage ?? 30)) {
           throw Object.assign(new Error(`Challenge leverage is capped at ${accountChallengePlan?.leverage ?? 30}:1.`), { status: 400 })
@@ -397,6 +403,7 @@ export async function POST(req: NextRequest) {
         client.release()
       }
     } else if (action === "pending") {
+      const fundedPendingRates = isFundedAccount ? await getLiveChallengeRates(req.nextUrl.origin) : null
       const client = await db.connect()
       try {
         await client.query("BEGIN")
@@ -427,6 +434,19 @@ export async function POST(req: NextRequest) {
         if (account.account_type === "funded") {
           if (account.funded_breach_status === "breached") {
             throw Object.assign(new Error("Funded account breached the 3% maximum drawdown rule. Choose a new plan and submit payment to restart trading."), { status: 403 })
+          }
+          if (!fundedPendingRates?.[trade.pair]) {
+            throw Object.assign(new Error("A fresh server-side market quote is required for this funded order."), { status: 503 })
+          }
+          const projectedMargin = calculateChallengeMargin(trade.pair, Number(trade.lotSize), Number(trade.targetPrice), Number(trade.leverage), fundedPendingRates)
+          if (!Number.isFinite(projectedMargin) || projectedMargin <= 0) {
+            throw Object.assign(new Error("A fresh currency conversion quote is required for this funded order."), { status: 503 })
+          }
+          const fundedBase = Number(account.funded_initial_balance)
+            || getFundedBaseAmount(account.account_balance, account.funded_amount)
+          const minimumAmount = getFundedMinimumTradeAmount(fundedBase)
+          if (projectedMargin < minimumAmount) {
+            throw Object.assign(new Error(`Funded accounts require at least $${minimumAmount.toLocaleString("en-US")} in margin per trade.`), { status: 400 })
           }
         }
 
@@ -1264,7 +1284,12 @@ export async function PATCH(req: NextRequest) {
             throw Object.assign(new Error("Stop loss or take profit is invalid at the verified fill price."), { status: 400 })
           }
           const margin = calculateChallengeMargin(pending.pair, Number(pending.lot_size), executionPrice, Number(pending.leverage), rates)
-          if (margin < 3000) throw Object.assign(new Error("Funded accounts require a minimum order amount of 3000."), { status: 400 })
+          const fundedBase = Number(account.funded_initial_balance)
+            || getFundedBaseAmount(account.account_balance, account.funded_amount)
+          const minimumAmount = getFundedMinimumTradeAmount(fundedBase)
+          if (margin < minimumAmount) {
+            throw Object.assign(new Error(`Funded accounts require at least $${minimumAmount.toLocaleString("en-US")} in margin per trade.`), { status: 400 })
+          }
           const balanceBefore = Number(account.account_balance) || 0
           if (balanceBefore < margin) throw Object.assign(new Error("Insufficient balance to fill this funded order."), { status: 400 })
           const fillTime = new Date().toISOString()

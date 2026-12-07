@@ -26,6 +26,7 @@ import {
   FUNDED_MAX_DRAWDOWN_PERCENT,
   getFundedBaseAmount,
   getFundedMinimumBalance,
+  getFundedMinimumTradeAmount,
   getFundedTradeRiskAmount,
   isFundedSingleTradeLossReached,
 } from "@/lib/funded-account"
@@ -304,10 +305,14 @@ function calcMargin(sym: string, lots: number, price: number, leverage: number, 
   return notional / safeLev
 }
 
-function minimumLotsForMargin(sym: string, price: number, leverage: number, minimumMargin: number): number {
-  const marginPerLot = calcMargin(sym, 1, price, leverage)
+function minimumLotsForMargin(sym: string, price: number, leverage: number, minimumMargin: number, pairs?: ForexPair[]): number {
+  const marginPerLot = calcMargin(sym, 1, price, leverage, pairs)
   if (!Number.isFinite(marginPerLot) || marginPerLot <= 0) return 0.01
-  return Math.max(0.01, Math.ceil((minimumMargin / marginPerLot) * 100) / 100)
+  let lots = Math.max(0.01, Math.ceil((minimumMargin / marginPerLot) * 100) / 100)
+  while (lots < 100 && calcMargin(sym, lots, price, leverage, pairs) < minimumMargin) {
+    lots = Number((lots + 0.01).toFixed(2))
+  }
+  return Math.min(lots, 100)
 }
 
 type InstrumentTradingTab = "Specification" | "Session" | "Margin" | "Swap"
@@ -1636,6 +1641,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     ? getFundedBaseAmount(externalBalance, fundedAmount)
     : 0
   const fundedMinimumBalance = getFundedMinimumBalance(fundedBaseAmount)
+  const fundedMinimumTradeAmount = getFundedMinimumTradeAmount(Number(fundedAmount) || fundedBaseAmount)
+  const fundedMinimumTradeLabel = `$${fundedMinimumTradeAmount.toLocaleString("en-US")}`
   const freezeRequestStarted = useRef(false)
   const [breachInfo, setBreachInfo] = useState<{ realizedLoss: number; closedCount: number } | null>(null)
   const [showAddInstrument, setShowAddInstrument] = useState(false)
@@ -2181,7 +2188,13 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           const pairNow = pairsRef.current.find(p => p.symbol === order.pair)
           if (!pairNow || !hasFreshRate(order.pair)) return prev
           const fillPrice = order.direction === "BUY" ? pairNow.ask : pairNow.bid
-          const margin = calcMargin(order.pair, order.lotSize, fillPrice, order.leverage, isChallengeAccount ? pairs : undefined)
+          const margin = calcMargin(order.pair, order.lotSize, fillPrice, order.leverage, isChallengeAccount || isFundedAccount ? pairs : undefined)
+          if (isFundedAccount && margin <= 0) return prev
+          if (isFundedAccount && margin < fundedMinimumTradeAmount) {
+            deletePendingOrder(order.id)
+            showToast("error", `${order.orderType.replace("_", " ")} cancelled — funded trades require at least ${fundedMinimumTradeLabel} in margin.`)
+            return prev.filter(o => o.id !== id)
+          }
           if (walletBalance < margin) {
             deletePendingOrder(order.id)
             showToast("error", `${order.orderType.replace("_", " ")} cancelled — need $${margin.toFixed(2)} margin, have $${walletBalance.toFixed(2)}`)
@@ -2425,7 +2438,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     pendingMeta?: { orderType: PendingOrder["orderType"]; price: number; expiry: "GTC" | "TODAY" },
   ) => {
     if (!selectedPair) return
-    const margin  = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount ? pairs : undefined)
+    const margin  = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount || isFundedAccount ? pairs : undefined)
     const pv      = pipValue(selectedPair.symbol, lot, price, isChallengeAccount ? pairs : undefined)
     const cs      = contractSize(selectedPair.symbol)
     const liqDist = margin / (lot * cs)   // distance from entry to liquidation in price units
@@ -2478,9 +2491,9 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       showToast("error", "Use valid numbers for Stop Loss, Take Profit, and Trailing Stop")
       return
     }
-    const margin = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount ? pairs : undefined)
+    const margin = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount || isFundedAccount ? pairs : undefined)
     if (isChallengeAccount && margin <= 0) { showToast("warning", "Waiting for a fresh currency conversion quote."); return }
-    if (isFundedAccount && margin < 3000) { showToast("error", "Funded accounts require a minimum order amount of 3000"); return }
+    if (isFundedAccount && margin < fundedMinimumTradeAmount) { showToast("error", `Funded accounts require at least ${fundedMinimumTradeLabel} in margin per trade.`); return }
 
     if (slNum !== null && tradeDirection === "BUY"  && slNum >= price) { showToast("error", "SL must be below entry for BUY"); return }
     if (slNum !== null && tradeDirection === "SELL" && slNum <= price) { showToast("error", "SL must be above entry for SELL"); return }
@@ -2506,7 +2519,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const updateConfirmLotSize = (value: string) => {
   if (!tradeConfirm || !selectedPair) return
   const nextLot = Math.min(100, Math.max(0.01, Number(value) || 0.01))
-  const margin = calcMargin(selectedPair.symbol, nextLot, tradeConfirm.price, tradeConfirm.leverage, isChallengeAccount ? pairs : undefined)
+  const margin = calcMargin(selectedPair.symbol, nextLot, tradeConfirm.price, tradeConfirm.leverage, isChallengeAccount || isFundedAccount ? pairs : undefined)
   const pipVal = pipValue(selectedPair.symbol, nextLot, tradeConfirm.price, isChallengeAccount ? pairs : undefined)
   const cs = contractSize(selectedPair.symbol)
   const liqDist = margin / (nextLot * cs)
@@ -2520,7 +2533,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     if (!tradeConfirm || !selectedPair) return
     const maxLeverage = isChallengeAccount ? 30 : 100
     const nextLeverage = Math.min(maxLeverage, Math.max(1, Number(value) || 1))
-    const margin = calcMargin(selectedPair.symbol, tradeConfirm.lotSize, tradeConfirm.price, nextLeverage, isChallengeAccount ? pairs : undefined)
+    const margin = calcMargin(selectedPair.symbol, tradeConfirm.lotSize, tradeConfirm.price, nextLeverage, isChallengeAccount || isFundedAccount ? pairs : undefined)
     const cs = contractSize(selectedPair.symbol)
     const liqDist = margin / (tradeConfirm.lotSize * cs)
     const liqPrice = tradeConfirm.direction === "BUY"
@@ -2544,8 +2557,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     }
     const { direction: dir, lotSize: lot, leverage: lev, price, margin, sl: slNum, tp: tpNum, trailingPips: trailN, isPending } = tradeConfirm
     const pairSymbol = selectedPair.symbol
-    if (isFundedAccount && margin < 3000) {
-      const message = "This funded account requires a minimum order amount of $3,000. Increase your position size before placing this trade."
+    if (isFundedAccount && margin < fundedMinimumTradeAmount) {
+      const message = `This funded account requires at least ${fundedMinimumTradeLabel} in margin per trade. Increase your position size before placing this trade.`
       setTradeRestrictionNotice(message)
       setTradeConfirm(null)
       setConfirmLoading(false)
@@ -2655,9 +2668,9 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   }
   const lev = effectiveLeverage
   const price  = dir === "BUY" ? selectedPair.ask : selectedPair.bid
-  const margin = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount ? pairs : undefined)
-  if (isFundedAccount && margin < 3000) {
-  const message = "This funded account requires a minimum order amount of $3,000. Increase your position size before placing this trade."
+  const margin = calcMargin(selectedPair.symbol, lot, price, lev, isChallengeAccount || isFundedAccount ? pairs : undefined)
+  if (isFundedAccount && margin < fundedMinimumTradeAmount) {
+  const message = `This funded account requires at least ${fundedMinimumTradeLabel} in margin per trade. Increase your position size before placing this trade.`
   setTradeRestrictionNotice(message)
   showToast("error", message)
   setMobileTab("order")
@@ -2968,7 +2981,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 
   // ── Derived values ──────────────────────────────────────���─────���──��───�����─────
   const midPrice = selectedPair ? (selectedPair.bid + selectedPair.ask) / 2 : 0
-  const minimumFundedLots = selectedPair ? minimumLotsForMargin(selectedPair.symbol, midPrice, effectiveLeverage, 3000) : 0.01
+  const minimumFundedLots = isFundedAccount && selectedPair ? minimumLotsForMargin(selectedPair.symbol, midPrice, effectiveLeverage, fundedMinimumTradeAmount, pairs) : 0.01
   useEffect(() => {
     if (!isFundedAccount || !selectedPair || !Number.isFinite(minimumFundedLots)) return
     setLotSize(current => Math.max(Number.parseFloat(current) || 0.01, minimumFundedLots).toFixed(2))
@@ -2980,7 +2993,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const parsedLotSize = Number.parseFloat(lotSize)
   const estimateLotSize = Number.isFinite(parsedLotSize) && parsedLotSize > 0 ? parsedLotSize : 0.01
   const estimatedMargin = selectedPair
-    ? calcMargin(selectedPair.symbol, estimateLotSize, entryPrice, effectiveLeverage, isChallengeAccount ? pairs : undefined)
+    ? calcMargin(selectedPair.symbol, estimateLotSize, entryPrice, effectiveLeverage, isChallengeAccount || isFundedAccount ? pairs : undefined)
     : 0
   const estimatedFees: number | null = null
   const estimatedSpreadCost = selectedPair
@@ -3000,8 +3013,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const rrRatio = slPips > 0 ? (tpPips / slPips).toFixed(2) : null
   const lotSizeError = !Number.isFinite(parsedLotSize) || parsedLotSize < 0.01 || parsedLotSize > 100
     ? "Trade size must be between 0.01 and 100 lots."
-    : isFundedAccount && estimatedMargin < 3000
-      ? "Funded accounts require at least $3,000 in margin."
+    : isFundedAccount && estimatedMargin < fundedMinimumTradeAmount
+      ? `Funded accounts require at least ${fundedMinimumTradeLabel} in margin per trade.`
       : null
   const pendingPriceWrongSide = Boolean(
     selectedPair && orderType !== "market" && Number.isFinite(parsedPendingPrice) && parsedPendingPrice > 0 && (
@@ -4469,7 +4482,7 @@ setSelectedPair(p)
 		                    </button>
 		                  </div>
 		                  <p id="order-lot-size-help" className="text-[10px] leading-relaxed text-slate-400">
-		                    {isFundedAccount ? `Minimum ${minimumFundedLots.toFixed(2)} lots keeps margin at $3,000.` : "Choose a size from 0.01 to 100 lots."}
+		                    {isFundedAccount ? `Minimum ${minimumFundedLots.toFixed(2)} lots targets at least ${fundedMinimumTradeLabel} in margin.` : "Choose a size from 0.01 to 100 lots."}
 		                  </p>
 		                  {lotSizeError && <p id="order-lot-size-error" className="text-[10px] font-semibold text-rose-300" role="alert">{lotSizeError}</p>}
 		                  <div className="terminal-order-size-dock flex items-stretch overflow-hidden rounded-lg border border-[#1a2640] bg-[#070a10]" role="group" aria-label="Quick trade sizes">
@@ -4979,7 +4992,7 @@ setSelectedPair(p)
 	                          <div className="flex items-center gap-3 text-slate-400">
 	                            <span>SL: <strong className="text-rose-400">{o.sl ? fmt(o.sl, o.pair) : "—"}</strong></span>
 	                            <span>TP: <strong className="text-emerald-400">{o.tp ? fmt(o.tp, o.pair) : "—"}</strong></span>
-	                            <span>Margin: <strong className="text-amber-400">${calcMargin(o.pair, o.lotSize, o.targetPrice, o.leverage, isChallengeAccount ? pairs : undefined).toFixed(2)}</strong></span>
+	                            <span>Margin: <strong className="text-amber-400">${calcMargin(o.pair, o.lotSize, o.targetPrice, o.leverage, isChallengeAccount || isFundedAccount ? pairs : undefined).toFixed(2)}</strong></span>
 	                          </div>
 	                          <button
 	                            type="button"
