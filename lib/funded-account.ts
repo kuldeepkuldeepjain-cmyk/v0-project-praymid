@@ -41,10 +41,11 @@ export function applyFundedSpread<T extends { bid: number; ask: number }>(
   baseAmount: unknown,
 ): T {
   const multiplier = getFundedSpreadMultiplier(accountType, baseAmount)
-  if (multiplier === 1 || !Number.isFinite(quote.bid) || !Number.isFinite(quote.ask) || quote.bid <= 0 || quote.ask < quote.bid) return quote
+  const effectiveMultiplier = symbol === "BTC/USD" && multiplier > 1 ? multiplier * 2 : multiplier
+  if (effectiveMultiplier === 1 || !Number.isFinite(quote.bid) || !Number.isFinite(quote.ask) || quote.bid <= 0 || quote.ask < quote.bid) return quote
 
   const originalSpread = quote.ask - quote.bid
-  const widenedSpread = originalSpread * multiplier
+  const widenedSpread = originalSpread * effectiveMultiplier
   const midpoint = (quote.bid + quote.ask) / 2
   const tick = 10 ** -decimals(symbol)
   const bid = Math.max(tick, midpoint - widenedSpread / 2)
