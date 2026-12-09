@@ -38,8 +38,26 @@ export async function GET(request: NextRequest) {
       rows.forEach((p: any) => entries.push({ id:`payout-${p.id}`, participantEmail:p.participant_email||"", participantName:resolveName(p.participant_email||""), participantMobile:resolveMobile(p.participant_email||""), participantSerial:resolveSerial(p.participant_email||""), type:"payout", subType:"payout_request", amount:-(Number(p.amount)||0), status:p.status||"pending", date:p.created_at, description:p.admin_notes||(p.transaction_hash?`Payout — TxHash: ${p.transaction_hash.slice(0,12)}…`:null)||`Payout via ${p.payout_method||"BEP20"}` }))
     }
     if (filterType === "all" || filterType === "prediction") {
-      const rows = await dbQuery(`SELECT id,participant_email,amount,status,created_at,crypto_pair,prediction_type,profit_loss,result FROM predictions`).catch(() => [])
-      rows.forEach((pred: any) => entries.push({ id:`pred-${pred.id}`, participantEmail:pred.participant_email||"", participantName:resolveName(pred.participant_email||""), participantMobile:resolveMobile(pred.participant_email||""), participantSerial:resolveSerial(pred.participant_email||""), type:"prediction", subType:"prediction", amount:Number(pred.profit_loss??pred.amount)||0, status:pred.status||"pending", date:pred.created_at, description:`${pred.prediction_type||"Binary"} on ${pred.crypto_pair||"crypto"}`+(pred.result?` — ${pred.result}`:"") }))
+      const rows = await dbQuery(`SELECT id,participant_email,amount,status,created_at,crypto_pair,prediction_type,entry_price,target_price,profit_loss,result FROM predictions`).catch(() => [])
+      rows.forEach((pred: any) => {
+        const pnl = Number(pred.profit_loss ?? 0)
+        entries.push({
+          id:`pred-${pred.id}`, participantEmail:pred.participant_email||"", participantName:resolveName(pred.participant_email||""), participantMobile:resolveMobile(pred.participant_email||""), participantSerial:resolveSerial(pred.participant_email||""), type:"prediction", subType:"prediction", amount:Number(pred.profit_loss??pred.amount)||0, status:pred.status||"pending", date:pred.created_at,
+          description:`${pred.prediction_type||"Binary"} on ${pred.crypto_pair||"crypto"}`+(pred.result?` — ${pred.result}`:""),
+          trade: { entryPrice: pred.entry_price, exitPrice: pred.target_price, pnl, pnlLabel: pnl >= 0 ? "Profit" : "Loss" },
+        })
+      })
+    }
+    if (filterType === "all" || filterType === "forex_trade") {
+      const rows = await dbQuery(`SELECT id,participant_email,pair,direction,lot_size,open_price,close_price,final_pnl,final_pips,close_reason,status,open_time,close_time FROM forex_trades WHERE status = 'closed'`).catch(() => [])
+      rows.forEach((trade: any) => {
+        const pnl = Number(trade.final_pnl) || 0
+        entries.push({
+          id:`forex-${trade.id}`, participantEmail:trade.participant_email||"", participantName:resolveName(trade.participant_email||""), participantMobile:resolveMobile(trade.participant_email||""), participantSerial:resolveSerial(trade.participant_email||""), type:"forex_trade", subType:pnl >= 0 ? "profit" : "loss", amount:pnl, status:"completed", date:trade.close_time||trade.open_time,
+          description:`${trade.direction||"Trade"} ${trade.pair||""}`.trim(),
+          trade: { entryPrice: trade.open_price, exitPrice: trade.close_price, pnl, pnlLabel: pnl >= 0 ? "Profit" : "Loss", lotSize: trade.lot_size, pips: trade.final_pips, closeReason: trade.close_reason },
+        })
+      })
     }
     if (filterType === "all" || filterType === "topup") {
       const rows = await dbQuery(`SELECT id,participant_email,amount,status,created_at,payment_method,transaction_id FROM topup_requests`).catch(() => [])

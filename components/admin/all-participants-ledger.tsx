@@ -40,7 +40,7 @@ interface LedgerEntry {
   participantName: string
   participantMobile?: string | null
   participantSerial?: string | null
-  type: "transaction" | "contribution" | "payout" | "prediction" | "topup"
+  type: "transaction" | "contribution" | "payout" | "prediction" | "forex_trade" | "topup"
   subType: string
   amount: number
   status: string
@@ -56,6 +56,7 @@ const TYPE_STYLES: Record<string, string> = {
   payout:       "bg-purple-500/10 text-purple-400 border-purple-500/20",
   transaction:  "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
   prediction:   "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  forex_trade:  "bg-sky-500/10 text-sky-400 border-sky-500/20",
   topup:        "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
 }
 
@@ -190,6 +191,8 @@ export function AllParticipantsLedger() {
                 <SelectItem value="transaction">Transactions</SelectItem>
                 <SelectItem value="contribution">Contributions</SelectItem>
                 <SelectItem value="payout">Payouts</SelectItem>
+                <SelectItem value="prediction">Predictions</SelectItem>
+                <SelectItem value="forex_trade">Forex trades</SelectItem>
                 <SelectItem value="topup">Top-ups</SelectItem>
               </SelectContent>
             </Select>
@@ -300,8 +303,18 @@ export function AllParticipantsLedger() {
                           {entry.type}
                         </Badge>
                       </TableCell>
-                      <TableCell className="py-2.5 max-w-[200px]">
-                        <p className="text-xs text-slate-400 truncate">{entry.description}</p>
+                      <TableCell className="py-2.5 min-w-[220px] max-w-[320px]">
+                        <p className="text-xs text-slate-300">{entry.description}</p>
+                        {entry.trade && (
+                          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                            <span>Entry: {entry.trade.entryPrice != null ? Number(entry.trade.entryPrice).toLocaleString("en-US", { maximumFractionDigits: 8 }) : "—"}</span>
+                            <span>Exit: {entry.trade.exitPrice != null ? Number(entry.trade.exitPrice).toLocaleString("en-US", { maximumFractionDigits: 8 }) : "—"}</span>
+                            <span className={Number(entry.trade.pnl) >= 0 ? "text-emerald-400" : "text-red-400"}>
+                              {entry.trade.pnlLabel}: {Number(entry.trade.pnl) >= 0 ? "+" : "−"}USDT {Math.abs(Number(entry.trade.pnl) || 0).toFixed(2)}
+                            </span>
+                            {entry.trade.pips != null && <span>{Number(entry.trade.pips).toFixed(1)} pips</span>}
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
