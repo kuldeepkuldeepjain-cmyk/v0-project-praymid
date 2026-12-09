@@ -175,6 +175,7 @@ function ControlRoomContent() {
     queryFn: () => loadSection(activeTab),
     enabled: activeTab !== "overview",
     ...queryOptions,
+    refetchInterval: activeTab === "positions" ? 15_000 : queryOptions.refetchInterval,
   })
 
   const activeQuery = activeTab === "overview" ? overview : section
@@ -256,7 +257,7 @@ function ControlRoomContent() {
         <CardHeader>
           <SectionHeader
             title="Open trades"
-            description="Latest persisted open and pending positions; market quotes are not stored in this feed."
+            description="Latest open and pending positions with fresh executable quotes and estimated floating P&L where market data is available."
             action={<Button size="sm" variant="outline" onClick={() => setActiveTab("positions")}>View all positions <ArrowUpRight data-icon="inline-end" /></Button>}
           />
         </CardHeader>
@@ -369,7 +370,7 @@ function ControlRoomContent() {
       <div className="flex flex-col gap-5">
         <SectionHeader
           title="Live positions and pending orders"
-          description="Current stored trade records. Entry, stop, target, margin, and timestamps come from the database; live market price and floating P&L are not available in this feed."
+          description="Participant, direction, entry, current executable quote, and estimated floating P&L. Open positions refresh every 15 seconds; unavailable or stale quotes are shown as —."
           action={<Button variant="outline" onClick={() => section.refetch()} disabled={section.isFetching}><RefreshCw data-icon="inline-start" className={section.isFetching ? "animate-spin" : ""} />Refresh</Button>}
         />
         <Card className="border-border/70 bg-card/80">
@@ -678,14 +679,16 @@ function ControlRoomContent() {
 
 function PositionTable({ rows, onClose, busy }: { rows: Row[]; onClose: (email: string) => void; busy: boolean }) {
   return (
-    <TableFrame minWidth="min-w-[1050px]">
+    <TableFrame minWidth="min-w-[1250px]">
       <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
         <tr>
-          <th className="p-3">Trader</th>
+          <th className="p-3">Participant</th>
           <th className="p-3">Instrument</th>
           <th className="p-3">Side / status</th>
           <th className="p-3">Lots</th>
-          <th className="p-3">Entry</th>
+          <th className="p-3">Entry price</th>
+          <th className="p-3">Current price</th>
+          <th className="p-3">Floating P&amp;L</th>
           <th className="p-3">Stop / target</th>
           <th className="p-3">Margin</th>
           <th className="p-3">Updated</th>
@@ -703,6 +706,10 @@ function PositionTable({ rows, onClose, busy }: { rows: Row[]; onClose: (email: 
             </td>
             <td className="p-3 font-mono">{number(row.lot_size, 2)}</td>
             <td className="p-3 font-mono text-xs">{number(row.status === "pending" ? row.target_price : row.open_price, 5)}</td>
+            <td className="p-3 font-mono text-xs">{optionalNumber(row.current_price)}</td>
+            <td className={`p-3 font-semibold tabular-nums ${row.floating_pnl == null ? "text-muted-foreground" : Number(row.floating_pnl) >= 0 ? "text-emerald-300" : "text-red-300"}`}>
+              {row.floating_pnl == null ? "—" : currency(row.floating_pnl)}
+            </td>
             <td className="p-3 font-mono text-xs">{optionalNumber(row.sl)} / {optionalNumber(row.tp)}</td>
             <td className="p-3">{currency(row.margin)}</td>
             <td className="p-3 text-xs text-muted-foreground">{dateTime(row.updated_at ?? row.created_at)}</td>

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { getPool, query } from "@/lib/db"
 import { requireAdminSession } from "@/lib/auth-middleware"
 import { isPayoutUnderAdminReview, PAYOUT_REVIEW_MESSAGE } from "@/lib/payout-review"
+import { calculateChallengePnl } from "@/lib/challenge-account"
+import { getChallengeExecutionPrice, getLiveChallengeRates } from "@/lib/challenge-account-server"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -54,6 +56,27 @@ const positionsSql = (limit: number) => `
   WHERE t.status IN ('open', 'pending')
   ORDER BY COALESCE(t.updated_at, t.created_at) DESC LIMIT ${limit}
 `
+
+async function withLivePositionMetrics(positions: Array<Record<string, unknown>>, origin: string) {
+  const rates = await getLiveChallengeRates(origin)
+  return positions.map((position) => {
+    if (position.status !== "open") return { ...position, current_price: null, floating_pnl: null }
+
+    const direction = position.direction === "BUY" || position.direction === "SELL" ? position.direction : null
+    const pair = String(position.pair ?? "")
+    const entry = Number(position.open_price)
+    const lots = Number(position.lot_size)
+    const currentPrice = direction ? getChallengeExecutionPrice(rates, pair, direction, true) : null
+    if (!direction || currentPrice === null || !Number.isFinite(entry) || !Number.isFinite(lots) || lots <= 0) {
+      return { ...position, current_price: null, floating_pnl: null }
+    }
+
+    const result = calculateChallengePnl(pair, direction, lots, entry, currentPrice, Number(position.swap) || 0, rates)
+    return Number.isFinite(result.pnl)
+      ? { ...position, current_price: currentPrice, floating_pnl: result.pnl }
+      : { ...position, current_price: null, floating_pnl: null }
+  })
+}
 
 const PERFORMANCE_SQL = `
   SELECT COUNT(*)::int AS trades,
@@ -112,7 +135,8 @@ export async function GET(request: NextRequest) {
 
   try {
     if (section === "overview") {
-      const [summaryRows, positions] = await Promise.all([query(SUMMARY_SQL), query(positionsSql(8))])
+      const [summaryRows, storedPositions] = await Promise.all([query(SUMMARY_SQL), query(positionsSql(8))])
+      const positions = await withLivePositionMetrics(storedPositions, request.nextUrl.origin)
       return NextResponse.json({ success: true, generatedAt, summary: summaryRows[0] ?? {}, positions })
     }
 
@@ -125,7 +149,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (section === "positions") {
-      return NextResponse.json({ success: true, generatedAt, positions: await query(positionsSql(250)) })
+      const storedPositions = await query(positionsSql(250))
+      const positions = await withLivePositionMetrics(storedPositions, request.nextUrl.origin)
+      return NextResponse.json({ success: true, generatedAt, positions })
     }
 
     if (section === "performance") {
