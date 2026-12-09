@@ -13830,3 +13830,44 @@ body:has(.elite-terminal-shell) {
     grid-template-rows: auto !important;
   }
 }
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row {
+  min-height: 58px;
+  padding: 8px 12px !important;
+  border-bottom-color: color-mix(in srgb, var(--terminal-graphite-border) 46%, transparent) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row > div {
+  grid-template-columns: minmax(0, 1fr) 78px 58px !important;
+  gap: 8px !important;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row .mw-badge {
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 65%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--terminal-graphite-border) 18%, transparent);
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:hover,
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:focus-visible {
+  background: color-mix(in srgb, var(--brand-primary) 8%, transparent) !important;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-primary) 70%, transparent);
+  outline-offset: -2px;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row[aria-current="true"] {
+  background: color-mix(in srgb, var(--brand-primary) 9%, transparent) !important;
+  box-shadow: inset 2px 0 var(--brand-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row {
+    transition: none;
+  }
+}
