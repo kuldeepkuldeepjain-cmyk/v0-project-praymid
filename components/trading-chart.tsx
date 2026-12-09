@@ -1089,10 +1089,10 @@ export function TradingChart({
             }}
             className="indicator-master-button group flex h-7 items-center gap-1.5 rounded-md px-2.5 shrink-0 transition-all active:scale-95"
             style={{
-              background: "linear-gradient(135deg, rgba(45,212,191,.2), rgba(39,116,150,.18))",
-              border: "1px solid rgba(94,234,212,.5)",
-              color: "#b9fff0",
-              boxShadow: "inset 0 1px rgba(255,255,255,.1), 0 4px 14px rgba(45,212,191,.12)",
+              background: "rgba(98,169,232,.14)",
+              border: "1px solid rgba(98,169,232,.38)",
+              color: "#d8edff",
+              boxShadow: "inset 0 1px rgba(255,255,255,.06)",
             }}
           >
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none">
