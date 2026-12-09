@@ -1332,14 +1332,28 @@
     }
 
     & :global(.mobile-order-risk-toggle) {
-      min-height: 44px;
+      min-height: 48px !important;
       padding: 8px 12px !important;
-      border-color: var(--phone-border) !important;
+      border: 1px solid color-mix(in srgb, var(--brand-primary) 18%, var(--phone-border)) !important;
       border-radius: 14px !important;
-      background: var(--phone-panel) !important;
+      background: color-mix(in srgb, var(--brand-primary) 4%, var(--phone-panel)) !important;
       color: var(--phone-foreground) !important;
       box-shadow: none !important;
+      transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+      touch-action: manipulation;
     }
+
+    & :global(.mobile-order-risk-toggle[aria-expanded="true"]) {
+      border-color: color-mix(in srgb, var(--brand-primary) 34%, var(--phone-border)) !important;
+      background: color-mix(in srgb, var(--brand-primary) 8%, var(--phone-panel)) !important;
+    }
+
+    & :global(.mobile-order-risk-toggle:focus-visible) {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
+    }
+
+    & :global(.mobile-order-risk-toggle:active) { transform: scale(.99); }
 
     & :global(.mobile-order-ticket input),
     & :global(.mobile-order-ticket select),
@@ -1425,8 +1439,44 @@
     }
 
     & :global(.mobile-order-risk > .grid) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    & :global(.mobile-order-risk) {
+      gap: 12px !important;
+      border-color: color-mix(in srgb, var(--brand-primary) 16%, var(--phone-border)) !important;
+      background: color-mix(in srgb, var(--brand-primary) 3%, var(--phone-panel)) !important;
+    }
+
+    & :global(.mobile-order-risk > div:first-child) {
+      padding-bottom: 10px;
+      border-bottom: 1px solid color-mix(in srgb, var(--brand-primary) 14%, var(--phone-border));
+    }
+
+    & :global(.mobile-order-risk input#order-stop-loss),
+    & :global(.mobile-order-risk input#order-take-profit) {
+      min-height: 48px !important;
+      padding-inline: 10px !important;
+      border-radius: 11px !important;
+      color: var(--phone-foreground) !important;
+      font-size: 15px !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & :global(.mobile-order-risk input#order-stop-loss) {
+      border-color: color-mix(in srgb, var(--phone-negative) 42%, var(--phone-border)) !important;
+      background: color-mix(in srgb, var(--phone-negative) 6%, var(--phone-surface)) !important;
+    }
+
+    & :global(.mobile-order-risk input#order-take-profit) {
+      border-color: color-mix(in srgb, var(--phone-positive) 42%, var(--phone-border)) !important;
+      background: color-mix(in srgb, var(--phone-positive) 6%, var(--phone-surface)) !important;
+    }
+
+    & :global(.mobile-order-risk input:focus-visible) {
+      outline: 2px solid var(--brand-primary);
+      outline-offset: 2px;
     }
 
     & :global(.mobile-order-advanced-toggle) {
