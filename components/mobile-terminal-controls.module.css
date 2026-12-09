@@ -2741,32 +2741,49 @@
     }
 
     & .timeframeStrip {
-      flex: 0 0 42px;
+      flex: 0 0 44px;
       align-items: center;
       gap: 4px;
-      padding: 0 12px;
-      border-top: 1px solid var(--phone-border);
+      padding: 0 8px;
+      border-top: 1px solid color-mix(in srgb, var(--brand-primary) 18%, var(--phone-border));
       border-bottom: 0;
-      background: var(--phone-background);
+      background: color-mix(in srgb, var(--phone-background) 94%, var(--brand-primary));
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
     }
 
     & .timeframeGroup {
-      gap: 4px;
+      gap: 2px;
     }
 
     & .timeframeStrip .timeframeButton {
-      min-width: 44px;
+      display: grid;
+      flex: 0 0 auto;
+      min-width: 36px;
       min-height: 40px !important;
-      padding: 0 8px;
-      border-radius: 999px;
+      place-items: center;
+      padding: 0 4px;
+      border: 1px solid transparent;
+      border-radius: 11px;
       color: var(--terminal-graphite-muted);
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      scroll-snap-align: center;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 150ms ease;
     }
 
     & .timeframeStrip .timeframeButton[aria-pressed="true"] {
-      border-color: color-mix(in srgb, var(--brand-primary) 36%, var(--phone-border)) !important;
-      background: color-mix(in srgb, var(--brand-primary) 15%, var(--phone-background)) !important;
+      border-color: color-mix(in srgb, var(--brand-primary) 42%, var(--phone-border)) !important;
+      background: color-mix(in srgb, var(--brand-primary) 18%, var(--phone-background)) !important;
       color: var(--brand-primary) !important;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 10%, transparent);
+      font-weight: 750;
+    }
+
+    & .timeframeStrip .timeframeButton:active {
+      transform: scale(.95);
     }
 
     & :global(.apple-terminal-instrument-stack) {
