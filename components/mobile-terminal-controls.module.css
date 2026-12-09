@@ -142,12 +142,14 @@
   font-family: var(--font-sans), Arial, sans-serif;
   display: flex;
   flex-direction: column;
-  width: min(276px, calc(100vw - 24px));
+  width: min(340px, calc(100vw - 24px));
   max-height: min(520px, var(--radix-popover-content-available-height, calc(100dvh - 24px)));
   padding: 0;
   overflow: hidden;
-  border-radius: 16px;
-  box-shadow: 0 16px 48px color-mix(in srgb, var(--popover) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--popover) 94%, var(--primary)) 0%, var(--popover) 100%);
+  box-shadow: 0 18px 48px color-mix(in srgb, #020817 64%, transparent), inset 0 1px rgba(255, 255, 255, .045);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -157,13 +159,20 @@
   flex: 0 0 auto;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 12px 8px 12px 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 14px 10px 12px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: color-mix(in srgb, var(--popover) 84%, var(--primary));
 }
 
 .panelHeader h2 {
   font-size: 16px;
   font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.panelHeader p {
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .panelHeader p,
@@ -189,9 +198,9 @@
 .indicatorList {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   min-height: 0;
-  padding: 12px;
+  padding: 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -200,30 +209,43 @@
 .indicatorGroup.indicatorGroup {
   gap: 4px;
   min-width: 0;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--popover) 88%, var(--primary));
 }
 
 .groupLegend.groupLegend {
   margin-bottom: 4px;
   padding-inline: 4px;
-  font-size: 14px;
-  font-weight: 500;
+  color: color-mix(in srgb, var(--primary) 82%, var(--popover-foreground));
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .045em;
 }
 
 .indicatorFields.indicatorFields {
-  gap: 4px;
+  gap: 3px;
 }
 
 .indicatorRow.indicatorRow {
-  min-height: 56px;
-  padding-inline: 8px;
+  min-height: 54px;
+  padding-inline: 9px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 8px;
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .indicatorRow[data-active="true"] {
-  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-  background: color-mix(in srgb, var(--primary) 8%, var(--popover));
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background: color-mix(in srgb, var(--primary) 11%, var(--popover));
+}
+
+@media (hover: hover) {
+  .indicatorRow:hover {
+    border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+    background: color-mix(in srgb, var(--primary) 7%, var(--popover));
+  }
 }
 
 .indicatorLabel.indicatorLabel {
@@ -247,18 +269,26 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border);
+  padding: 9px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: color-mix(in srgb, var(--popover) 88%, var(--primary));
 }
 
 .panelFooter > button {
   min-height: 40px;
   padding-inline: 20px;
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 82%, white);
+  border-radius: 9px;
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 650;
+  font-weight: 700;
+  transition: filter 150ms ease, transform 150ms ease;
 }
+
+.panelFooter > button:hover { filter: brightness(1.08); }
+.panelFooter > button:active { transform: scale(.97); }
+.closeButton:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.closeButton:active { transform: scale(.96); }
 
 .closeButton:focus-visible,
 .panelFooter > button:focus-visible {
