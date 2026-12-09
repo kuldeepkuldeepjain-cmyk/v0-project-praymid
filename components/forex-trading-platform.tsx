@@ -4129,7 +4129,7 @@ setSelectedPair(p)
 	            {/* ── Timeframe Selector Bar (Docked at Bottom of Chart) ── */}
               <div className={mobileControlsStyles.timeframeStrip}>
                 <div className={mobileControlsStyles.timeframeGroup} role="group" aria-label="Chart timeframe">
-	                  {(isPhoneViewport ? (["1H", "1D", "1W", "4H", "5M", "15M", "30M", "1M"] as TimeFrame[]) : CHART_TIMEFRAMES).map(tf => (
+	                  {(isPhoneViewport ? (["1M", "5M", "15M", "30M", "1H", "4H", "1D", "1W"] as TimeFrame[]) : CHART_TIMEFRAMES).map(tf => (
                     <button
                       key={tf}
                       type="button"
