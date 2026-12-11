@@ -15,13 +15,15 @@ export interface ChallengePlan {
   minimumTradingDays: number
   maximumTradingDays?: number
   dailyProfitCreditPercent?: number
+  maximumRiskPerTradePercent: number
+  maximumOpenPositions: number
   leverage: number
 }
 
 export const DEFAULT_CHALLENGE_PLANS: ChallengePlan[] = [
-  { key: "challenge_5k", name: "Challenge 5K", fee: 12.5, originalFee: 25, discountPercent: 50, startingBalance: 5_000, profitTargetPercent: 8, dailyLossLimitPercent: 5, maxDrawdownPercent: 10, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 4, leverage: 30 },
-  { key: "challenge_10k", name: "Challenge 10K", fee: 89, startingBalance: 10_000, profitTargetPercent: 8, dailyLossLimitPercent: 5, maxDrawdownPercent: 10, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 4, leverage: 30 },
-  { key: "challenge_25k", name: "Challenge 25K", fee: 179, startingBalance: 25_000, profitTargetPercent: 8, dailyLossLimitPercent: 5, maxDrawdownPercent: 10, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 4, leverage: 30 },
+  { key: "challenge_5k", name: "Challenge 5K", fee: 12.5, originalFee: 25, discountPercent: 50, startingBalance: 5_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
+  { key: "challenge_10k", name: "Challenge 10K", fee: 89, startingBalance: 10_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
+  { key: "challenge_25k", name: "Challenge 25K", fee: 179, startingBalance: 25_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
 ]
 
 const challengeFeeFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })
@@ -97,6 +99,20 @@ function quoteToUsd(pair: string, price: number, rates?: ChallengeConversionRate
   const inverse = rates?.[`USD/${quote}`]
   if (inverse && inverse.bid > 0 && inverse.ask >= inverse.bid) return 2 / (inverse.bid + inverse.ask)
   return null
+}
+
+export function calculateChallengeStopRisk(
+  pair: string,
+  direction: "BUY" | "SELL",
+  lotSize: number,
+  entryPrice: number,
+  stopLoss: number,
+  rates?: ChallengeConversionRates | null,
+) {
+  if (![lotSize, entryPrice, stopLoss].every(Number.isFinite) || lotSize <= 0 || entryPrice <= 0 || stopLoss <= 0) return null
+  const result = calculateChallengePnl(pair, direction, lotSize, entryPrice, stopLoss, 0, rates)
+  if (!Number.isFinite(result.pnl) || result.pnl >= 0) return null
+  return Math.abs(result.pnl)
 }
 
 export function calculateChallengeMargin(pair: string, lotSize: number, price: number, leverage: number, rates?: ChallengeConversionRates | null) {

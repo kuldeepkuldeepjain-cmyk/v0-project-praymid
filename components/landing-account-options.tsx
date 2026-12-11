@@ -110,7 +110,7 @@ export function LandingAccountOptions() {
             </div>
 
             <p className="elite-copy text-sm">
-              Target: {challengeRules.profitTargetPercent}%. Daily loss limit: {challengeRules.dailyLossLimitPercent}%. Max drawdown: {challengeRules.maxDrawdownPercent}%. Minimum trading days: {challengeRules.minimumTradingDays}. Leverage: up to {challengeRules.leverage}:1.
+              Target: {challengeRules.profitTargetPercent}%. Daily loss limit: {challengeRules.dailyLossLimitPercent}%. Max drawdown: {challengeRules.maxDrawdownPercent}%. Minimum trading days: {challengeRules.minimumTradingDays}. Daily credit cap: {challengeRules.dailyProfitCreditPercent}%. Risk per trade: {challengeRules.maximumRiskPerTradePercent}% max with a required stop loss. {challengeRules.maximumOpenPositions} open or pending trades max. Leverage: up to {challengeRules.leverage}:1.
             </p>
             <p className="elite-copy mt-3 text-sm">
               Passing a Challenge automatically activates a Funded account at the same plan size with fresh starting equity. Profits and payouts are not guaranteed.

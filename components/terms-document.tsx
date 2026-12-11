@@ -141,7 +141,7 @@ export default function TermsDocument({ sections }: TermsDocumentProps) {
             Please read these terms and the rules for your selected trading plan before creating an account, making a payment, or trading.
           </p>
           <p className="mt-5 text-sm leading-5 text-[var(--terminal-graphite-muted)]">
-            Last updated <time dateTime="2026-11-03">3 November 2026</time>
+            Last updated <time dateTime="2026-12-11">11 December 2026</time>
           </p>
         </div>
 
