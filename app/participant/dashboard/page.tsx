@@ -1939,7 +1939,6 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
       <main className={activeTab === "trading" ? "hidden" : "pb-6"} style={{ background: "transparent" }}>
         {activeTab === "dashboard" && (
           <>
-            {accountUpgradeOffer}
             {dashboardError && (
               <div role="alert" className="mx-auto mt-4 flex max-w-7xl flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground">
                 <span>Account figures could not be refreshed. Values shown may be out of date.</span>
@@ -1962,6 +1961,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 tradeCount={Number(participantData.trade_count) || 0}
                 referralCount={Number(participantData.referral_count) || 0}
                 referralEarnings={referralEarnings}
+                accountOptions={accountUpgradeOffer}
                 accountNotice={isFundedAccount && fundedDrawdownSnapshot ? (
                   <section className="rounded-xl border border-amber-300/20 bg-slate-950/75 p-3 text-sm text-slate-200 md:hidden" aria-label="Funded account risk status">
                     <div className="flex items-center justify-between gap-3">
@@ -1991,6 +1991,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
               <section dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="participant-home-workspace mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 font-sans md:px-7 md:py-8" aria-label="Challenge workspace">
                 <div className="flex justify-end"><ParticipantLanguageSwitch /></div>
                 <ParticipantDashboardHero displayName={displayName} isChallenge onExploreTerminal={openTradingTerminal} />
+                {accountUpgradeOffer}
                 <ParticipantTradingInvitation onExploreTerminal={openTradingTerminal} />
                 <ParticipantAndroidDownload />
                 <ParticipantSessionAtlas />

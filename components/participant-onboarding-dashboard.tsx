@@ -57,6 +57,7 @@ interface ParticipantOnboardingDashboardProps {
   referralCount: number
   referralEarnings: number
   accountNotice?: ReactNode
+  accountOptions?: ReactNode
   onExploreTerminal: () => void
   onAddFunds: () => void
   onHelp: () => void
@@ -100,6 +101,7 @@ export function ParticipantOnboardingDashboard({
   referralCount,
   referralEarnings,
   accountNotice,
+  accountOptions,
   onExploreTerminal,
   onAddFunds,
   onHelp,
@@ -179,6 +181,7 @@ export function ParticipantOnboardingDashboard({
         <ParticipantMarketOverview onExploreTerminal={onExploreTerminal} />
       </div>
 
+      {accountOptions}
       {accountNotice}
 
       {accountStatus === "Active" && <ParticipantTradePlanningDesk balance={accountBalance} visible={balancesVisible} onAddFunds={onAddFunds} onExploreTerminal={onExploreTerminal} />}
