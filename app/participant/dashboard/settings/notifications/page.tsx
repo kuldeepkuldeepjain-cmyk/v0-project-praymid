@@ -1,13 +1,13 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
-import { ArrowLeft, Bell, DollarSign, Users, TrendingUp, Megaphone } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { ArrowLeft, Bell, CheckCircle2, DollarSign, Loader2, Megaphone, TrendingUp, Users } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import { isParticipantAuthenticated } from "@/lib/auth"
 
 interface NotificationSettings {
@@ -18,258 +18,170 @@ interface NotificationSettings {
   announcements: boolean
 }
 
+const DEFAULT_SETTINGS: NotificationSettings = {
+  contributions: true,
+  payouts: true,
+  referrals: true,
+  predictions: false,
+  announcements: true,
+}
+
+const notificationOptions = [
+  { key: "contributions", icon: DollarSign, label: "Contribution confirmations", description: "Updates about submitted contributions." },
+  { key: "payouts", icon: DollarSign, label: "Payout alerts", description: "Updates about payout requests and reviews." },
+  { key: "referrals", icon: Users, label: "Referral notifications", description: "Updates about activity linked to your referral code." },
+  { key: "predictions", icon: TrendingUp, label: "Prediction results", description: "Updates about completed prediction markets." },
+  { key: "announcements", icon: Megaphone, label: "Platform announcements", description: "Product and account notices from EliteFund." },
+] as const
+
 export default function NotificationsPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [settings, setSettings] = useState<NotificationSettings>({
-    contributions: true,
-    payouts: true,
-    referrals: true,
-    predictions: false,
-    announcements: true,
-  })
-
+  const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_SETTINGS)
   const isAuthenticated = isParticipantAuthenticated()
+  const enabledCount = Object.values(settings).filter(Boolean).length
 
   useEffect(() => {
     setMounted(true)
     if (!isAuthenticated) {
-      router.push("/participant/login")
+      router.replace("/participant/login")
+      return
     }
-    // Load saved settings from localStorage
-    const savedSettings = localStorage.getItem("notificationSettings")
-    if (savedSettings) {
-      setSettings(JSON.parse(savedSettings))
+
+    try {
+      const savedSettings = localStorage.getItem("notificationSettings")
+      if (!savedSettings) return
+      const parsed: unknown = JSON.parse(savedSettings)
+      if (typeof parsed !== "object" || parsed === null) throw new Error("Invalid saved preferences")
+      const values = parsed as Record<string, unknown>
+      setSettings({
+        contributions: typeof values.contributions === "boolean" ? values.contributions : DEFAULT_SETTINGS.contributions,
+        payouts: typeof values.payouts === "boolean" ? values.payouts : DEFAULT_SETTINGS.payouts,
+        referrals: typeof values.referrals === "boolean" ? values.referrals : DEFAULT_SETTINGS.referrals,
+        predictions: typeof values.predictions === "boolean" ? values.predictions : DEFAULT_SETTINGS.predictions,
+        announcements: typeof values.announcements === "boolean" ? values.announcements : DEFAULT_SETTINGS.announcements,
+      })
+    } catch {
+      setSettings(DEFAULT_SETTINGS)
     }
   }, [router, isAuthenticated])
 
-  const handleToggle = async (key: keyof NotificationSettings, value: boolean) => {
+  const saveSettings = async (nextSettings: NotificationSettings, description: string) => {
     setIsLoading(true)
     try {
-      const newSettings = { ...settings, [key]: value }
-      // Save to localStorage (would be API call in production)
-      localStorage.setItem("notificationSettings", JSON.stringify(newSettings))
-      setSettings(newSettings)
-      toast({ title: "Saved", description: "Notification preferences updated" })
+      localStorage.setItem("notificationSettings", JSON.stringify(nextSettings))
+      setSettings(nextSettings)
+      toast({ title: "Saved on this device", description })
     } catch {
-      toast({ title: "Error", description: "Failed to update preferences", variant: "destructive" })
+      toast({ title: "Could not save preferences", description: "Check browser storage settings and try again.", variant: "destructive" })
     } finally {
       setIsLoading(false)
     }
   }
 
-  const notificationOptions = [
-    {
-      key: "contributions" as const,
-      icon: DollarSign,
-      label: "Contribution Confirmations",
-      description: "Get notified when your contributions are processed",
-      color: "text-[#7c3aed]",
-      bg: "bg-purple-100",
-    },
-    {
-      key: "payouts" as const,
-      icon: DollarSign,
-      label: "Payout Alerts",
-      description: "Get notified when you receive payouts",
-      color: "text-emerald-600",
-      bg: "bg-emerald-100",
-    },
-    {
-      key: "referrals" as const,
-      icon: Users,
-      label: "Referral Notifications",
-      description: "Get notified when someone uses your referral code",
-      color: "text-[#E85D3B]",
-      bg: "bg-orange-100",
-    },
-    {
-      key: "predictions" as const,
-      icon: TrendingUp,
-      label: "Prediction Results",
-      description: "Get notified about your prediction market results",
-      color: "text-cyan-600",
-      bg: "bg-cyan-100",
-    },
-    {
-      key: "announcements" as const,
-      icon: Megaphone,
-      label: "Platform Announcements",
-      description: "Important updates and announcements from Elite Fund",
-      color: "text-amber-600",
-      bg: "bg-amber-100",
-    },
-  ]
+  const handleToggle = (key: keyof NotificationSettings, value: boolean) => {
+    void saveSettings({ ...settings, [key]: value }, "Your on-device preferences were updated.")
+  }
+
+  const handleSetAll = (value: boolean) => {
+    const nextSettings: NotificationSettings = {
+      contributions: value,
+      payouts: value,
+      referrals: value,
+      predictions: value,
+      announcements: value,
+    }
+    void saveSettings(nextSettings, value ? "All on-device preferences are enabled." : "All on-device preferences are disabled.")
+  }
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#E85D3B] animate-pulse" />
+      <div className="participant-home-workspace flex min-h-dvh items-center justify-center bg-background text-foreground" role="status">
+        <Loader2 aria-hidden="true" className="size-5 animate-spin text-primary" />
+        <span className="sr-only">Loading notification preferences</span>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-orange-50/30 relative overflow-hidden">
-      {/* Background decorations */}
-      <div className="absolute top-20 left-0 w-64 h-64 bg-gradient-to-br from-orange-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-40 right-0 w-48 h-48 bg-gradient-to-br from-purple-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-20 left-1/2 w-56 h-56 bg-gradient-to-br from-cyan-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-      
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-xl border-b border-slate-100 sticky top-0 z-40">
-        <div className="px-4 py-4 flex items-center gap-4">
-          <Link href="/participant/dashboard/profile">
-            <Button variant="ghost" size="icon" className="h-10 w-10 hover:bg-slate-100 rounded-xl transition-all hover:scale-105">
-              <ArrowLeft className="h-5 w-5 text-slate-600" />
-            </Button>
-          </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E85D3B] to-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
-              <Bell className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">Notifications</h1>
-              <p className="text-xs text-slate-500">Manage your alerts</p>
-            </div>
+    <div className="participant-home-workspace min-h-dvh bg-background pb-24 font-sans text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-8">
+          <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+            <Link href="/participant/dashboard/profile" aria-label="Back to profile"><ArrowLeft aria-hidden="true" /></Link>
+          </Button>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">Account settings</p>
+            <h1 className="text-lg font-semibold">Notifications</h1>
           </div>
         </div>
       </header>
 
-      <main className="px-4 py-6 space-y-6 relative z-10">
-        {/* Status Card */}
-        <Card className="border-0 shadow-xl bg-gradient-to-br from-[#E85D3B] to-orange-500 text-white overflow-hidden relative">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full blur-2xl" />
-          <CardContent className="p-5 relative">
-            <div className="flex items-center justify-between">
+      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-8">
+        <Card className="border-primary/25 bg-card shadow-none">
+          <CardContent className="flex flex-col gap-4 p-5">
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-orange-100 text-sm font-medium">Notifications Status</p>
-                <p className="text-2xl font-bold mt-1">
-                  {Object.values(settings).filter(Boolean).length} of {Object.keys(settings).length} Active
-                </p>
+                <p className="text-sm font-medium text-muted-foreground">On-device preferences</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{enabledCount} of {notificationOptions.length} enabled</p>
               </div>
-              <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                <Bell className="h-8 w-8 text-white" />
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Bell aria-hidden="true" className="size-5" />
               </div>
             </div>
-            <div className="mt-4 flex gap-1">
-              {Object.values(settings).map((enabled, i) => (
-                <div 
-                  key={i} 
-                  className={`flex-1 h-2 rounded-full transition-all ${enabled ? "bg-white" : "bg-white/30"}`} 
-                />
+            <div className="flex gap-1" aria-hidden="true">
+              {Object.values(settings).map((enabled, index) => (
+                <span key={index} className={`h-1.5 flex-1 rounded-full ${enabled ? "bg-primary" : "bg-muted"}`} />
               ))}
             </div>
           </CardContent>
         </Card>
 
-        {/* Notification Options Card */}
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-xl overflow-hidden relative">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#7c3aed] via-[#E85D3B] to-[#22d3ee]" />
-          
-          <CardContent className="p-5 space-y-4">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center">
-                <Bell className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-800">Notification Preferences</h3>
-                <p className="text-sm text-slate-500">Choose what notifications you receive</p>
-              </div>
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="flex flex-col gap-4 p-5">
+            <div>
+              <h2 className="font-semibold">Notification preferences</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Choose which notification categories you want to keep enabled on this device.</p>
             </div>
 
-            <div className="space-y-3">
-              {notificationOptions.map((option, index) => (
-                <div 
-                  key={option.key} 
-                  className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 hover:shadow-lg group cursor-pointer ${
-                    settings[option.key] 
-                      ? `bg-gradient-to-r ${
-                          option.key === "contributions" ? "from-purple-50 to-purple-100/50 border-purple-200 hover:border-purple-300" :
-                          option.key === "payouts" ? "from-emerald-50 to-teal-100/50 border-emerald-200 hover:border-emerald-300" :
-                          option.key === "referrals" ? "from-orange-50 to-red-100/50 border-orange-200 hover:border-orange-300" :
-                          option.key === "predictions" ? "from-cyan-50 to-blue-100/50 border-cyan-200 hover:border-cyan-300" :
-                          "from-amber-50 to-yellow-100/50 border-amber-200 hover:border-amber-300"
-                        }`
-                      : "bg-slate-50 border-slate-100 hover:border-slate-200"
-                  }`}
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <div className="flex items-center gap-4">
-                    <div 
-                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:scale-110 ${
-                        settings[option.key]
-                          ? `bg-gradient-to-br ${
-                              option.key === "contributions" ? "from-[#7c3aed] to-purple-600 shadow-lg shadow-purple-500/30" :
-                              option.key === "payouts" ? "from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/30" :
-                              option.key === "referrals" ? "from-[#E85D3B] to-orange-500 shadow-lg shadow-orange-500/30" :
-                              option.key === "predictions" ? "from-[#22d3ee] to-blue-500 shadow-lg shadow-cyan-500/30" :
-                              "from-amber-500 to-yellow-500 shadow-lg shadow-amber-500/30"
-                            }`
-                          : option.bg
-                      }`}
-                    >
-                      <option.icon className={`h-5 w-5 transition-colors ${settings[option.key] ? "text-white" : option.color}`} />
+            <div className="flex flex-col gap-3">
+              {notificationOptions.map((option) => {
+                const Icon = option.icon
+                return (
+                  <div key={option.key} className={`flex items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${settings[option.key] ? "border-primary/30 bg-primary/5" : "border-border bg-background"}`}>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon aria-hidden="true" className="size-5" />
+                      </span>
+                      <span className="flex min-w-0 flex-col gap-1">
+                        <span className="text-sm font-medium">{option.label}</span>
+                        <span className="text-sm leading-relaxed text-muted-foreground">{option.description}</span>
+                      </span>
                     </div>
-                    <div>
-                      <p className={`font-semibold transition-colors ${settings[option.key] ? "text-slate-800" : "text-slate-600"}`}>
-                        {option.label}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5">{option.description}</p>
-                    </div>
-                  </div>
-                  <div className="relative">
                     <Switch
                       checked={settings[option.key]}
                       onCheckedChange={(value) => handleToggle(option.key, value)}
                       disabled={isLoading}
-                      className={`${
-                        settings[option.key] 
-                          ? option.key === "contributions" ? "data-[state=checked]:bg-[#7c3aed]" :
-                            option.key === "payouts" ? "data-[state=checked]:bg-emerald-500" :
-                            option.key === "referrals" ? "data-[state=checked]:bg-[#E85D3B]" :
-                            option.key === "predictions" ? "data-[state=checked]:bg-[#22d3ee]" :
-                            "data-[state=checked]:bg-amber-500"
-                          : ""
-                      }`}
+                      aria-label={option.label}
                     />
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
+
+            <p className="text-sm leading-relaxed text-muted-foreground" role="note">These preferences are saved in this browser only. They do not change server-side notification delivery or sync to other devices.</p>
+            {isLoading ? <p className="flex items-center gap-2 text-sm text-primary" role="status"><Loader2 aria-hidden="true" className="size-4 animate-spin" />Saving on this device…</p> : null}
           </CardContent>
         </Card>
 
-        {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-3">
-          <Button 
-            variant="outline"
-            onClick={() => {
-              const allOn = { contributions: true, payouts: true, referrals: true, predictions: true, announcements: true }
-              localStorage.setItem("notificationSettings", JSON.stringify(allOn))
-              setSettings(allOn)
-              toast({ title: "Enabled All", description: "All notifications are now active" })
-            }}
-            className="h-14 bg-white/80 backdrop-blur border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 transition-all"
-          >
-            <Bell className="h-4 w-4 mr-2" />
-            Enable All
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Button type="button" variant="outline" className="min-h-11 border-primary/30 text-primary hover:bg-primary/10" onClick={() => handleSetAll(true)} disabled={isLoading}>
+            <CheckCircle2 data-icon="inline-start" />Enable all
           </Button>
-          <Button 
-            variant="outline"
-            onClick={() => {
-              const allOff = { contributions: false, payouts: false, referrals: false, predictions: false, announcements: false }
-              localStorage.setItem("notificationSettings", JSON.stringify(allOff))
-              setSettings(allOff)
-              toast({ title: "Disabled All", description: "All notifications are now off" })
-            }}
-            className="h-14 bg-white/80 backdrop-blur border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 transition-all"
-          >
-            <Bell className="h-4 w-4 mr-2" />
-            Disable All
+          <Button type="button" variant="outline" className="min-h-11 border-destructive/30 text-destructive hover:bg-destructive/10" onClick={() => handleSetAll(false)} disabled={isLoading}>
+            <Bell data-icon="inline-start" />Disable all
           </Button>
         </div>
       </main>

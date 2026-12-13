@@ -143,15 +143,23 @@ export async function POST(request: NextRequest) {
 
     const submission = await withTransaction(async (client) => {
       const { rows: [account] } = await client.query(
-        "SELECT account_type, funded_breach_status, funded_breach_at, challenge_status, challenge_failed_at FROM participants WHERE id = $1 FOR UPDATE",
+        "SELECT account_type, account_balance, bonus_balance, funded_breach_status, funded_breach_at, challenge_status, challenge_failed_at FROM participants WHERE id = $1 FOR UPDATE",
         [participant.id],
       )
       if (!account) return { error: "User not found", status: 404 }
       const breach = getAccountBreach(account)
       const isFundedRestart = Boolean(breach)
       const isPlanPayment = requestedFundingMode === "funded"
+      const canSwitchUnstartedChallenge = account.account_type === "challenge"
+        && (account.challenge_status || "not_started") === "not_started"
+        && account.account_balance != null
+        && Number(account.account_balance) === 0
+        && Number(account.bonus_balance || 0) === 0
       if (account.account_type === "challenge" && !breach && !isPlanPayment) {
         return { error: "Active Challenge accounts cannot receive wallet deposits.", status: 409 }
+      }
+      if (account.account_type === "challenge" && !breach && isPlanPayment && !canSwitchUnstartedChallenge) {
+        return { error: "A Challenge can switch to Funded only before it starts and while available and bonus balances are both $0.00.", status: 409 }
       }
       const paymentMethod = breach ? isPlanPayment ? "funded_restart" : "normal_restart" : isPlanPayment ? "funded_tier" : network === "INR" ? "inr_bank" : "crypto"
       if (breach) {
@@ -164,14 +172,17 @@ export async function POST(request: NextRequest) {
         if (pending.rowCount) return { error: "Your replacement payment is already under review. Wait for its review before sending another.", status: 409 }
       }
       if (isPlanPayment && !breach) {
+        const canReplaceFundedTier = account.account_type === "funded" || canSwitchUnstartedChallenge
         const existingPlan = await client.query(
-          `SELECT 1 FROM topup_requests t JOIN participants p ON p.id = t.participant_id
-           WHERE t.participant_id = $1 AND t.payment_method = $2
-             AND ($2 <> 'funded_restart' OR (LOWER(t.status) IN ('pending', 'pending_collection', 'processing')
-               AND (p.funded_breach_at IS NULL OR t.created_at >= p.funded_breach_at))) LIMIT 1`,
-          [participant.id, paymentMethod],
+          `SELECT 1 FROM topup_requests
+           WHERE participant_id = $1 AND payment_method = $2
+             AND ($3::boolean = FALSE OR LOWER(status) IN ('pending', 'pending_collection', 'processing'))
+           LIMIT 1`,
+          [participant.id, paymentMethod, canReplaceFundedTier],
         )
-        if (existingPlan.rowCount) return { error: isFundedRestart ? "Your restart payment is already under review." : "An Instant Funded plan has already been used for this account.", status: 409 }
+        if (existingPlan.rowCount) return { error: canReplaceFundedTier
+          ? "A Funded tier payment is already under review. Wait for its decision before submitting another."
+          : "An Instant Funded plan has already been used for this account.", status: 409 }
       }
       await client.query("SELECT pg_advisory_xact_lock(hashtextextended(LOWER($1::text), 0))", [normalizedTransactionHash])
       const duplicate = await client.query("SELECT 1 FROM topup_requests WHERE LOWER(transaction_id) = LOWER($1) LIMIT 1", [normalizedTransactionHash])

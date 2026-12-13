@@ -1500,6 +1500,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   accountMenuOpen = false,
   onAddFundedFunds,
   fundedTopUpAvailable = false,
+  isPreviewMode = false,
   onStatsUpdate,
   }: {
   participantEmail: string
@@ -1518,6 +1519,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   accountMenuOpen?: boolean
   onAddFundedFunds?: () => void
   fundedTopUpAvailable?: boolean
+  isPreviewMode?: boolean
   onStatsUpdate?: (stats: { equity: number; openPnl: number; openPnlPct: number }) => void
 }) {
   const accountDisplayName = participantName?.trim() || participantEmail?.split("@")[0] || "Trader"
@@ -3402,7 +3404,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   openTradesCount={openTrades.length}
         pendingOrdersCount={pendingOrders.length}
         leverage={Number(leverage) || 100}
-        accountType={isFundedAccount ? "Funded" : "Live"}
+        accountType={isPreviewMode ? "Demo preview" : isFundedAccount ? "Funded" : isChallengeAccount ? "Challenge" : "Standard"}
         accountId={participantEmail ? participantEmail.split("@")[0].toUpperCase().slice(0, 8) : "DEMO-001"}
         userName={participantEmail ? participantEmail.split("@")[0] : "Trader"}
         userEmail={participantEmail || "trayer@praysmid.com"}
@@ -3470,6 +3472,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
 	        onChangeLayout={(layout) => setChartLayout(layout === "pro" ? "grid" : "single")}
 	        serverTime="UTC"
         marketStatus={online ? "open" : "closed"}
+        isPreviewMode={isPreviewMode}
       />
 </div>
 
@@ -3682,7 +3685,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           <section className="mobile-account-details" aria-label="Account details">
             <div className="mobile-account-detail">
               <span>Account type</span>
-              <strong>{isChallengeAccount ? "Challenge account" : isFundedAccount ? "Funded account" : "Live account"}</strong>
+              <strong>{isChallengeAccount ? "Challenge account" : isFundedAccount ? "Funded account" : isPreviewMode ? "Demo account preview" : "Standard account"}</strong>
             </div>
             {accountKycLabel && (
               <div className={`mobile-account-detail ${accountKycTone}`}>
@@ -3769,7 +3772,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           <header className={`${marketWatchStyles.header} font-sans`}>
             <div className={marketWatchStyles.titleRow}>
               <h2 className={marketWatchStyles.title}>Market Watch</h2>
-              <span className={marketWatchStyles.status}>Live</span>
+              <span className={marketWatchStyles.status} style={{ color: online ? "var(--market-watch-accent)" : "var(--market-watch-muted)" }}>{online ? "Live" : "Waiting"}</span>
             </div>
             <div role="search" className={marketWatchStyles.search}>
               <Search aria-hidden="true" />
@@ -3919,7 +3922,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
                 <span className="relative inline-flex rounded-full h-1.5 w-1.5" style={{ background: "#10b981" }} />
               </span>
               <span className="text-[9px] font-black tracking-wider truncate" style={{ color: "#345777" }}>
-                {visibleInstrumentCount} {hasInstrumentSearch ? "matching " : ""}live instruments
+                {visibleInstrumentCount} {hasInstrumentSearch ? "matching " : ""}instruments
               </span>
             </div>
             <div className="flex items-center gap-1 shrink-0">
@@ -4067,9 +4070,10 @@ setSelectedPair(match)
 	              </div>
 	            </div>
 	          ) : (
-	            <div className="shrink-0 flex items-center px-3 py-2 text-[11px] text-slate-700" style={{ background: "#080c14", borderBottom: "1px solid #1e2d45" }}>
-	              Select an instrument to begin trading
-	            </div>
+<div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-[11px] text-slate-700" style={{ background: "#080c14", borderBottom: "1px solid #1e2d45" }}>
+		              <span>Select an instrument to begin trading</span>
+		              {isPreviewMode ? <span className="font-semibold text-[color:var(--brand-primary)]">Demo preview · $100,000 sample balance</span> : null}
+		            </div>
 	          )}
 
 	          {/* Chart and timeframe dock; the order ticket follows below. */}

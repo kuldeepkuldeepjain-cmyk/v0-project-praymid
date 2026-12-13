@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
         }
 
         const participantResult = await client.query(
-          `SELECT account_balance, account_type, funded_amount, funded_initial_balance, funded_breach_status,
+          `SELECT account_balance, bonus_balance, account_type, funded_amount, funded_initial_balance, funded_breach_status,
                   funded_breach_at, challenge_status, challenge_failed_at
            FROM participants WHERE id = $1 FOR UPDATE`,
           [payment.participant_id],
@@ -199,6 +199,13 @@ export async function POST(req: NextRequest) {
         if (!participant) throw new Error("TOPUP_PARTICIPANT_MISSING")
         if (participant.account_type === "challenge" && !["funded_tier", "funded_restart", "normal_restart"].includes(payment.payment_method)) {
           throw new Error("TOPUP_CHALLENGE_ACCOUNT")
+        }
+        if (participant.account_type === "challenge" && payment.payment_method === "funded_tier"
+          && ((participant.challenge_status || "not_started") !== "not_started"
+            || participant.account_balance == null
+            || Number(participant.account_balance) !== 0
+            || Number(participant.bonus_balance || 0) !== 0)) {
+          throw new Error("TOPUP_CHALLENGE_SWITCH_NOT_ELIGIBLE")
         }
 
         const depositAmount = Number(payment.amount)
@@ -216,22 +223,24 @@ export async function POST(req: NextRequest) {
         if (isRestart && !isCurrentBreachPayment(participant, payment.created_at)) throw new Error("TOPUP_STALE_RESTART")
 
         const isChallengeUpgrade = participant.account_type === "challenge" && payment.payment_method === "funded_tier"
+        const isFundedTierReplacement = isFundedAccount && payment.payment_method === "funded_tier"
         const isInitialFundedTopUp = payment.payment_method === "funded_tier"
           && (isChallengeUpgrade || (isFundedAccount && !Number(participant.funded_initial_balance || 0) && Number(participant.account_balance || 0) <= 0))
-        const startsFundedPlan = isInitialFundedTopUp || isFundedRestart
+        const startsFundedPlan = isInitialFundedTopUp || isFundedRestart || isFundedTierReplacement
         const fundedPlan = FUNDED_PLANS.find((plan) => plan.topUpAmount === requestedFundingAmount)
         if (startsFundedPlan && !fundedPlan) throw new Error("TOPUP_INVALID_FUNDED_TIER")
 
         const creditedAmount = startsFundedPlan ? fundedPlan!.baseAmount : requestedFundingAmount
-        const newBalance = isChallengeUpgrade || isRestart ? creditedAmount : Number(participant.account_balance || 0) + creditedAmount
+        const replacesAccountBalance = isChallengeUpgrade || isRestart || isFundedTierReplacement
+        const newBalance = replacesAccountBalance ? creditedAmount : Number(participant.account_balance || 0) + creditedAmount
         const fundedBaseAmount = startsFundedPlan ? creditedAmount : getFundedBaseAmount(newBalance, participant.funded_amount)
 
-        if (isRestart) {
+        if (isRestart || isFundedTierReplacement) {
           await client.query(
-            `UPDATE forex_trades SET status = 'cancelled', close_reason = 'account_breach',
+            `UPDATE forex_trades SET status = 'cancelled', close_reason = CASE WHEN $2 THEN 'account_breach' ELSE 'manual' END,
                close_time = COALESCE(close_time, NOW()::text), updated_at = NOW()
              WHERE LOWER(participant_email) = LOWER($1) AND status IN ('open', 'pending')`,
-            [payment.participant_email],
+            [payment.participant_email, isRestart],
           )
           await client.query(
             `UPDATE predictions SET status = 'settled', result = 'cancelled', profit_loss = 0, closed_at = NOW()
@@ -260,9 +269,9 @@ export async function POST(req: NextRequest) {
                  challenge_status = CASE WHEN $5 THEN 'switched_to_funded' ELSE challenge_status END,
                  funded_initial_balance = CASE WHEN $3 THEN $1 ELSE funded_initial_balance END,
                  funded_amount = CASE WHEN $3 THEN $4 ELSE funded_amount END,
-                 funded_breach_at = CASE WHEN $6 THEN NULL ELSE funded_breach_at END,
-                 funded_breach_balance = CASE WHEN $6 THEN NULL ELSE funded_breach_balance END,
-                 funded_breach_equity = CASE WHEN $6 THEN NULL ELSE funded_breach_equity END,
+                 funded_breach_at = CASE WHEN $3 THEN NULL ELSE funded_breach_at END,
+                 funded_breach_balance = CASE WHEN $3 THEN NULL ELSE funded_breach_balance END,
+                 funded_breach_equity = CASE WHEN $3 THEN NULL ELSE funded_breach_equity END,
                  account_frozen = CASE WHEN $6 THEN account_frozen ELSE false END,
                  is_frozen = CASE WHEN $6 THEN is_frozen ELSE false END,
                  status = CASE WHEN $6 THEN status ELSE 'active' END,
@@ -325,6 +334,7 @@ export async function POST(req: NextRequest) {
           creditedAmount,
           promoBonusAmount,
           isFundedAccount: isFundedRestart || (!isNormalRestart && (isFundedAccount || isChallengeUpgrade)),
+          isFundedTierReplacement,
           accountRevived: isRestart,
           referrerEmail,
         }
@@ -343,9 +353,11 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: approval.isFundedAccount
-          ? `Top-up approved and $${approval.creditedAmount.toLocaleString()} funded balance credited${approval.accountRevived ? "; account is live again" : ""}`
-          : "Top-up approved and wallet credited",
+        message: approval.isFundedTierReplacement
+          ? `Funded tier replaced and $${approval.creditedAmount.toLocaleString()} funded balance activated.`
+          : approval.isFundedAccount
+            ? `Top-up approved and $${approval.creditedAmount.toLocaleString()} funded balance credited${approval.accountRevived ? "; account is live again" : ""}`
+            : "Top-up approved and wallet credited",
         newBalance: approval.newBalance,
         creditedAmount: approval.creditedAmount,
         promoBonusAmount: approval.promoBonusAmount,
@@ -381,6 +393,7 @@ export async function POST(req: NextRequest) {
         TOPUP_ALREADY_PROCESSED: { message: "Request already processed", status: 409 },
         TOPUP_PARTICIPANT_MISSING: { message: "Participant not found", status: 404 },
         TOPUP_CHALLENGE_ACCOUNT: { message: "Challenge accounts cannot receive standard wallet top-ups.", status: 403 },
+        TOPUP_CHALLENGE_SWITCH_NOT_ELIGIBLE: { message: "This Challenge has started or its balances are no longer clear. Reject the Funded plan request.", status: 409 },
         TOPUP_INVALID_AMOUNT: { message: "Invalid top-up amount", status: 400 },
         TOPUP_INVALID_FUNDED_TIER: { message: "The payment does not match a valid Funded plan fee.", status: 400 },
         TOPUP_RESTART_REQUIRED: { message: "This account is breached. A new funded, challenge, or normal account payment is required.", status: 409 },

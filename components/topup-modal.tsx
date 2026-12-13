@@ -10,7 +10,6 @@ import { buildUpiPaymentUri } from "@/lib/upi-payment"
 import { ArrowLeft, X, Wallet, CheckCircle2, AlertCircle, Loader2, Send, Landmark } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -338,7 +337,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
     }
     if (fundingMode === "funded" && !canUseFundedTier) {
       setFundingMode("actual")
-      setErrorMessage("Funded-tier funding is available only for your first funding request. Please use Normal Add Fund.")
+      setErrorMessage("A Funded-tier request is already under review, or this account cannot select a Funded tier right now.")
       return
     }
     if (promoCode.trim() && !appliedPromo) {
@@ -433,8 +432,8 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
 
                     {showFundingOptions && (
                       <div className="funding-account-options">
-                        <div className="funding-plan-heading"><p className="font-medium">{fundedRestartRequired ? "Choose a Funded restart plan" : "Funded-tier Fund"}</p>{canUseFundedTier && isInitialFundedTopUp && !fundedRestartRequired && <Badge variant="outline">First deposit only</Badge>}</div>
-                        <p className="text-sm leading-relaxed text-muted-foreground">{checkingFundedTier ? "Checking plan eligibility..." : fundedRestartRequired ? canUseFundedTier ? "Choose any tier to start a fresh Funded account." : "Your restart payment is under review. Do not send another payment." : canUseFundedTier ? "Choose a plan to activate your funded account." : "Already used — only Normal Add Fund is available now."}</p>
+                        <div className="funding-plan-heading"><p className="font-medium">{fundedRestartRequired ? "Choose a Funded restart plan" : "Choose a Funded tier"}</p></div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{checkingFundedTier ? "Checking plan eligibility..." : fundedRestartRequired ? canUseFundedTier ? "Choose any tier to start a fresh Funded account." : "Your restart payment is under review. Do not send another payment." : canUseFundedTier ? "Select a funded capacity. It becomes active after payment approval." : "Funded tier selection is unavailable for this account right now."}</p>
                         {canUseFundedTier ? (
                           <ToggleGroup type="single" variant="outline" className="funding-choice-group funding-tier-group" aria-label="Funded account plan" value={fundingMode === "funded" ? String(Number(amount)) : ""} disabled={step === "submitting"}>
                             {FUNDED_PLANS.map(({ topUpAmount, baseAmount }) => <ToggleGroupItem key={topUpAmount} value={String(topUpAmount)} onClick={() => { setFundingMode("funded"); setPaymentMethod("inr"); setNetwork("INR"); setAmount(String(topUpAmount)) }}><strong>${topUpAmount.toLocaleString()} payment</strong><span>${baseAmount.toLocaleString()} funded</span></ToggleGroupItem>)}

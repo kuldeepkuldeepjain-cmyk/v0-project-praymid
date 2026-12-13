@@ -61,6 +61,7 @@ interface ForexHeaderProps {
   onChangeLayout: (layout: string) => void
   serverTime: string
   marketStatus: "open" | "closed" | "pre-market"
+  isPreviewMode?: boolean
 }
 
 const menuItems = [
@@ -108,6 +109,7 @@ export function ForexHeader({
   onChangeLayout,
   serverTime,
   marketStatus,
+  isPreviewMode = false,
 }: ForexHeaderProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -167,17 +169,14 @@ export function ForexHeader({
             <span className="mt-0.5 block text-[8px] font-bold uppercase tracking-[0.12em] text-cyan-300/70">Trading Terminal</span>
           </span>
         </div>
-
-        <a
-          href="/participant/dashboard"
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-cyan-300/50 hover:bg-cyan-300/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-          style={{ borderColor: "#21354d", background: "#0d1a2b" }}
-          aria-label="Back to participant dashboard"
-          title="Back to participant dashboard"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Dashboard</span>
-        </a>
+        {isPreviewMode ? (
+          <span
+            className="hidden shrink-0 items-center rounded-md border px-2 py-1 text-[10px] font-bold uppercase tracking-wide sm:inline-flex"
+            style={{ borderColor: "color-mix(in srgb, var(--brand-primary) 34%, transparent)", color: "var(--brand-primary)", background: "color-mix(in srgb, var(--brand-primary) 10%, transparent)" }}
+          >
+            Demo preview
+          </span>
+        ) : null}
 
         <div className="terminal-header-status hidden shrink-0 items-center gap-1.5 lg:flex">
           <span className="flex items-center gap-1 rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-wider" style={{ color: marketColor, borderColor: `${marketColor}44`, background: `${marketColor}10` }}>

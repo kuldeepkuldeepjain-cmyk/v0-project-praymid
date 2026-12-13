@@ -121,7 +121,7 @@ export default function SubmitContributionPage() {
       if (screenshotSize > 10000000) { // ~10MB in base64
         toast({
           title: "File Too Large",
-          description: "Screenshot must be less than 10MB. Please compress or resize the image.",
+          description: "This screenshot is too large to submit. Please compress or resize it and try again.",
           variant: "destructive",
         })
         setIsSubmitting(false)
@@ -201,44 +201,42 @@ export default function SubmitContributionPage() {
   // If user already has pending submission, show status page
   if (hasPendingSubmission) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 pb-24">
+      <div className="participant-home-workspace min-h-dvh bg-background pb-24 font-sans text-foreground">
         {/* Header */}
-        <header className="bg-white/80 backdrop-blur-sm border-b border-orange-100 sticky top-0 z-40">
-          <div className="px-4 py-4 flex items-center gap-4">
-            <Link href="/participant/dashboard/contribute">
-              <Button variant="ghost" size="icon" className="h-10 w-10">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <h1 className="text-lg font-semibold text-slate-800">Payment Status</h1>
+        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+          <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
+            <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+              <Link href="/participant/dashboard/contribute" aria-label="Back to contributions"><ArrowLeft aria-hidden="true" /></Link>
+            </Button>
+            <h1 className="text-lg font-semibold text-foreground">Payment status</h1>
           </div>
         </header>
 
-        <main className="px-4 py-8 space-y-6 max-w-md mx-auto">
+        <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-8">
           {/* Pending Status Card */}
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-orange-500 to-amber-500 text-white">
+          <Card className="border-primary/30 bg-primary/10 text-card-foreground shadow-none">
             <CardContent className="p-6 text-center">
-              <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 className="h-8 w-8" />
+              <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <CheckCircle2 aria-hidden="true" className="size-8" />
               </div>
               <h2 className="text-xl font-bold mb-2">Pending Approval</h2>
-              <p className="text-white/90 text-sm">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Your payment proof has been submitted and is under review.
               </p>
             </CardContent>
           </Card>
 
           {/* Info Card */}
-          <Card className="border-orange-200 bg-orange-50/50">
-            <CardContent className="p-5 space-y-3">
+          <Card className="border-border bg-card text-card-foreground">
+            <CardContent className="flex flex-col gap-3 p-5">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <CheckCircle2 className="h-4 w-4 text-orange-600" />
+                <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <CheckCircle2 aria-hidden="true" className="size-4" />
                 </div>
                 <div>
-                  <p className="font-semibold text-slate-800 text-sm">Payment submitted!</p>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Your contribution is currently under review. You will be notified once it's approved.
+                  <p className="text-sm font-semibold text-foreground">Payment submitted</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Your contribution is under review. The status will update after staff review.
                   </p>
                 </div>
               </div>
@@ -247,18 +245,18 @@ export default function SubmitContributionPage() {
 
           {/* Back Button */}
           <Link href="/participant/dashboard">
-            <Button className="w-full h-12 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold shadow-lg">
+            <Button className="min-h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90">
               Back to Dashboard
             </Button>
           </Link>
 
           {/* Additional Info */}
           <div className="text-center space-y-2">
-            <p className="text-xs text-slate-600">
-              Verification usually takes 5-30 minutes
+            <p className="text-sm text-muted-foreground">
+              Your payment remains pending until staff review.
             </p>
-            <p className="text-xs text-slate-500">
-              You cannot submit another payment while one is pending
+            <p className="text-sm text-muted-foreground">
+              You cannot submit another payment while one is pending.
             </p>
           </div>
         </main>
@@ -267,25 +265,23 @@ export default function SubmitContributionPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
+    <div className="participant-home-workspace min-h-dvh bg-background pb-24 font-sans text-foreground">
       {/* Sticky Header */}
-      <header className="bg-white border-b border-slate-100 sticky top-0 z-40">
-        <div className="px-4 py-4 flex items-center gap-4">
-          <Link href="/participant/dashboard/contribute">
-            <Button variant="ghost" size="icon" className="h-10 w-10">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <h1 className="text-lg font-semibold text-slate-800">Submit Proof</h1>
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+          <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+            <Link href="/participant/dashboard/contribute" aria-label="Back to contributions"><ArrowLeft aria-hidden="true" /></Link>
+          </Button>
+          <h1 className="text-lg font-semibold text-foreground">Submit proof</h1>
         </div>
       </header>
 
-      <main className="px-4 py-6 space-y-6">
+      <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
         {/* Transaction Hash */}
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-5 space-y-4">
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="flex flex-col gap-4 p-5">
             <div>
-              <Label htmlFor="txHash" className="text-sm font-medium text-slate-700">
+              <Label htmlFor="txHash" className="text-sm font-medium text-foreground">
                 Transaction Hash
               </Label>
               <Input
@@ -295,22 +291,22 @@ export default function SubmitContributionPage() {
                 onChange={(e) => setTransactionHash(e.target.value)}
                 className="mt-2"
               />
-              <p className="text-xs text-slate-500 mt-1">Find this in your wallet app or on BscScan</p>
+              <p className="mt-1 text-sm text-muted-foreground">Find this in your wallet app or on BscScan.</p>
             </div>
           </CardContent>
         </Card>
 
         {/* Screenshot Upload */}
-        <Card className="border-0 shadow-sm">
+        <Card className="border-border bg-card shadow-none">
           <CardContent className="p-5">
-            <Label className="text-sm font-medium text-slate-700 mb-3 block">Transaction Screenshot</Label>
+            <Label htmlFor="proof-screenshot" className="mb-3 block text-sm font-medium text-foreground">Transaction screenshot</Label>
 
             {screenshot ? (
               <div className="relative">
                 <img
                   src={screenshot || "/placeholder.svg"}
                   alt="Transaction screenshot"
-                  className="w-full rounded-xl border border-slate-200"
+                  className="w-full rounded-xl border border-border"
                 />
                 <Button
                   variant="outline"
@@ -322,10 +318,10 @@ export default function SubmitContributionPage() {
                 </Button>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center h-48 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-[#7c3aed] hover:bg-purple-50/50 transition-colors">
-                <ImageIcon className="h-10 w-10 text-slate-300 mb-3" />
-                <span className="text-sm text-slate-500">Tap to upload screenshot</span>
-                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+              <label className="flex h-48 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border transition-colors hover:border-primary hover:bg-primary/5 focus-within:outline-none focus-within:ring-2 focus-within:ring-ring">
+                <ImageIcon aria-hidden="true" className="mb-3 size-10 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">Tap to upload screenshot</span>
+                <input id="proof-screenshot" type="file" accept="image/*" onChange={handleFileChange} className="sr-only" aria-label="Choose transaction screenshot" />
               </label>
             )}
           </CardContent>
@@ -333,9 +329,10 @@ export default function SubmitContributionPage() {
 
         {/* Submit Button */}
         <Button
+          type="button"
           onClick={handleSubmit}
           disabled={!transactionHash || !screenshot || isSubmitting}
-          className="w-full h-14 text-lg font-bold bg-gradient-to-r from-[#7c3aed] to-[#9333ea] hover:from-[#6d28d9] hover:to-[#7c3aed] text-white shadow-lg shadow-purple-500/25 disabled:opacity-50"
+          className="min-h-14 w-full text-base font-semibold"
         >
           {isSubmitting ? (
             <>
@@ -351,8 +348,8 @@ export default function SubmitContributionPage() {
         </Button>
 
         {/* Info */}
-        <p className="text-xs text-slate-500 text-center">
-          Verification usually takes 5-30 minutes. You'll receive a notification once approved.
+        <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          After you submit, your proof remains pending until staff review. Check the status page for updates.
         </p>
       </main>
     </div>

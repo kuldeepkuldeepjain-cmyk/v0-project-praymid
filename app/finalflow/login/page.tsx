@@ -3,13 +3,13 @@
 import type React from "react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { FlowChainLogo } from "@/components/flowchain-logo"
-import { AlertCircle, Loader2, Lock, Eye, EyeOff, Shield, Users } from "lucide-react"
+import { AlertCircle, Loader2, Lock, Shield, Users } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { FlowChainLogo } from "@/components/flowchain-logo"
 import { setAdminAuth } from "@/lib/auth"
 
 export default function AdminLoginPage() {
@@ -20,148 +20,150 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
-  const handleCredentialsSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleCredentialsSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError("")
     setLoading(true)
 
     try {
-      // Verify email and password
       const response = await fetch("/api/auth/verify-admin-credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       })
-
       const data = await response.json()
 
-      if (data.success) {
-        const loginResponse = await fetch("/api/auth/secure-login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email,
-            password,
-            loginType: data.role === "super_admin" ? "superadmin" : data.role === "customer_care" ? "customer-care" : "admin",
-          }),
-        })
-
-        const loginData = await loginResponse.json()
-
-        if (loginData.success) {
-          setAdminAuth(email, email, loginData.role, loginData.permissions)
-          router.push(loginData.role === "customer_care" ? "/customer-care/dashboard" : "/finalflow/dashboard")
-        } else {
-          setError(loginData.error || "Login failed. Please try again.")
-        }
-      } else {
+      if (!data.success) {
         setError(data.error || "Invalid email or password")
+        return
       }
-    } catch (err) {
-      console.error("[v0] Error:", err)
-      setError("Verification failed. Please try again.")
+
+      const loginResponse = await fetch("/api/auth/secure-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          loginType: data.role === "super_admin" ? "superadmin" : data.role === "customer_care" ? "customer-care" : "admin",
+        }),
+      })
+      const loginData = await loginResponse.json()
+
+      if (!loginData.success) {
+        setError(loginData.error || "Login failed. Please try again.")
+        return
+      }
+
+      setAdminAuth(email, email, loginData.role, loginData.permissions)
+      router.push(loginData.role === "customer_care" ? "/customer-care/dashboard" : "/finalflow/dashboard")
+    } catch (cause) {
+      console.error("[v0] Error:", cause)
+      setError("We couldn’t verify your sign-in. Please try again.")
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-gradient-to-br from-[#085078] via-[#6968A6] to-[#CF9893]">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(105,104,166,0.3),transparent_50%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,rgba(207,152,147,0.3),transparent_50%)]" />
-
-      <div className="w-full max-w-sm space-y-6 relative z-10">
-        <div className="text-center space-y-2 animate-[fadeInUp_0.5s_ease-out]">
-          <div className="mb-3 flex items-center justify-center gap-2">
-            <FlowChainLogo variant="icon" size="xs" showTagline={false} className="h-12 w-12 justify-center rounded-lg" />
-            <div className="text-left leading-none">
-              <p className="text-base font-black tracking-[0.16em] text-white">ELITE FUND</p>
-              <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-cyan-300">Trade higher</p>
+    <main className="finalflow-workspace flex min-h-dvh items-center justify-center bg-background px-4 py-10 font-sans text-foreground">
+      <div className="w-full max-w-md">
+        <header className="mb-7 flex flex-col items-center gap-4 text-center">
+          <div className="flex items-center gap-3">
+            <FlowChainLogo variant="icon" size="xs" showTagline={false} className="size-12 justify-center rounded-xl border border-border bg-card" />
+            <div className="text-left">
+              <p className="text-base font-bold tracking-[0.12em]">ELITE FUND</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-[0.18em] text-primary">Operations workspace</p>
             </div>
           </div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-2">
-            <Shield className="h-4 w-4 text-white" />
-            <span className="text-xs font-semibold text-white">Admin Access</span>
+          <div className="flex flex-col items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
+              <Shield aria-hidden="true" className="size-4" /> Staff access
+            </span>
+            <h1 className="text-balance text-2xl font-semibold tracking-tight">Sign in to operations</h1>
+            <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">Authorized administrators and Customer Care staff can use this secure portal.</p>
           </div>
-          <h1 className="text-2xl font-semibold text-white">Admin Portal</h1>
-          <p className="text-sm text-white/70">Manage participants and platform data</p>
-        </div>
+        </header>
 
-        <Card className="animate-[fadeInUp_0.6s_ease-out] border-0 shadow-2xl bg-white/95 backdrop-blur-xl rounded-2xl">
-          <CardContent className="p-6">
-            {(
-              <form onSubmit={handleCredentialsSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-[#085078] text-sm font-medium">
-                    Email
-                  </Label>
+        <Card className="border-border bg-card text-card-foreground shadow-xl">
+          <CardHeader>
+            <CardTitle className="text-lg">Staff sign in</CardTitle>
+            <CardDescription>Use your assigned work email and password.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCredentialsSubmit} aria-busy={loading} className="flex flex-col gap-5">
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel htmlFor="email">Email address</FieldLabel>
                   <Input
                     id="email"
-                    type="text"
-                    placeholder="Enter admin email"
+                    name="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="name@company.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(event) => setEmail(event.target.value)}
+                    disabled={loading}
                     required
-                    className="h-11 border-[#6968A6]/30 focus:border-[#6968A6] focus:ring-[#6968A6]/20 rounded-xl transition-all duration-200"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? "staff-login-error" : undefined}
+                    className="h-11"
                   />
-                </div>
+                </Field>
 
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-[#085078] text-sm font-medium">
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6968A6]" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-11 pl-10 pr-10 border-[#6968A6]/30 focus:border-[#6968A6] focus:ring-[#6968A6]/20 rounded-xl transition-all duration-200"
-                    />
+                <Field>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <FieldLabel htmlFor="password">Password</FieldLabel>
                     <button
                       type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6968A6] hover:text-[#085078] transition-colors"
-                      onClick={() => setShowPassword(!showPassword)}
+                      className="min-h-11 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      disabled={loading}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? "Hide" : "Show"}
                     </button>
                   </div>
-                </div>
+                  <div className="relative">
+                    <Lock aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      disabled={loading}
+                      required
+                      aria-invalid={Boolean(error)}
+                      aria-describedby={error ? "staff-login-error" : undefined}
+                      className="h-11 pl-10"
+                    />
+                  </div>
+                </Field>
+              </FieldGroup>
 
-                {error && (
-                  <Alert variant="destructive" className="bg-[#CF9893]/20 border-[#CF9893]">
-                    <AlertCircle className="h-4 w-4 text-[#CF9893]" />
-                    <AlertDescription className="text-sm text-[#085078]">{error}</AlertDescription>
-                  </Alert>
-                )}
+              {error && (
+                <Alert id="staff-login-error" variant="destructive">
+                  <AlertCircle aria-hidden="true" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
-                <Button
-                  type="submit"
-                  className="w-full h-11 bg-gradient-to-r from-[#6968A6] to-[#085078] hover:from-[#5a5995] hover:to-[#074068] text-white rounded-xl shadow-lg shadow-[#6968A6]/30 font-semibold transition-all duration-200 hover:scale-[1.02] hover:shadow-xl hover:shadow-[#6968A6]/40"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      <Users className="h-4 w-4 mr-2" />
-                      Login
-                    </>
-                  )}
-                </Button>
-              </form>
-            )}
+              <Button type="submit" className="h-11 w-full" disabled={loading}>
+                {loading ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Users data-icon="inline-start" />}
+                {loading ? "Signing in…" : "Sign in"}
+              </Button>
+            </form>
           </CardContent>
         </Card>
 
-        <div className="space-y-2 text-center">
-          <p className="text-xs text-white/60">Authorized administrators and Customer Care staff only</p>
-          <p className="text-xs text-white/70">Customer Care staff can use this same secure login.</p>
-        </div>
+        <p className="mt-5 text-center text-sm leading-relaxed text-muted-foreground">Customer Care staff use this same secure sign-in.</p>
       </div>
-    </div>
+    </main>
   )
 }

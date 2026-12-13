@@ -13,6 +13,8 @@
   --foreground: var(--terminal-graphite-text);
   --card: var(--terminal-graphite-surface);
   --card-foreground: var(--foreground);
+  --popover: var(--terminal-graphite-surface);
+  --popover-foreground: var(--foreground);
   --primary: var(--brand-primary);
   --primary-foreground: var(--background);
   --muted: var(--card);
@@ -21,10 +23,38 @@
   --secondary-foreground: var(--foreground);
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
+  --destructive: var(--terminal-graphite-negative);
+  --destructive-foreground: var(--foreground);
+  --success: var(--terminal-graphite-positive);
+  --success-foreground: var(--background);
   --border: color-mix(in srgb, var(--muted-foreground) 26%, var(--card));
   --input: var(--border);
   --ring: var(--primary);
   color-scheme: dark;
+}
+.finalflow-workspace,
+.participant-home-workspace {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 .finalflow-workspace aside nav { display: flex; flex-direction: column; gap: .375rem; }
 .finalflow-workspace aside button[aria-current="page"] { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
@@ -67,6 +97,8 @@
   --foreground: var(--terminal-graphite-text);
   --card: var(--terminal-graphite-surface);
   --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
   --primary: var(--brand-primary);
   --primary-foreground: var(--background);
   --muted: var(--card);
@@ -75,9 +107,14 @@
   --secondary-foreground: var(--primary);
   --accent: color-mix(in srgb, var(--primary) 12%, var(--card));
   --accent-foreground: var(--foreground);
+  --destructive: var(--terminal-graphite-negative);
+  --destructive-foreground: var(--foreground);
+  --success: var(--terminal-graphite-positive);
+  --success-foreground: var(--background);
   --border: color-mix(in srgb, var(--muted-foreground) 18%, transparent);
   --input: var(--border);
   --ring: var(--primary);
+  color-scheme: dark;
   color: var(--foreground);
 }
 .participant-home-eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--primary); font-size: .875rem; font-weight: 500; line-height: 1.5; letter-spacing: .06em; }
