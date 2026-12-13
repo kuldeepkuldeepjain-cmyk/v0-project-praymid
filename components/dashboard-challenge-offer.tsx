@@ -27,7 +27,7 @@ type DashboardChallengeOfferProps = {
 export function DashboardChallengeOffer({ accountType, balance, bonusBalance, onConverted, onFundedConverted, onOpenFundedPlans }: DashboardChallengeOfferProps) {
   const isChallenge = accountType === "challenge" || accountType === "challengeaccount"
   const isFunded = accountType === "funded" || accountType === "fundedaccount" || accountType === "fundingtier"
-  const [selectedPath, setSelectedPath] = useState<ConversionTarget>(isFunded ? "funded" : "challenge")
+  const [selectedPath, setSelectedPath] = useState<ConversionTarget>(isChallenge ? "challenge" : "funded")
   const [conversionTarget, setConversionTarget] = useState<ConversionTarget | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
@@ -73,9 +73,9 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
     <section aria-labelledby="account-paths-title" className="mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-7xl overflow-hidden rounded-2xl border border-[color:var(--terminal-graphite-border)] bg-[color:var(--terminal-graphite-surface)] text-[color:var(--terminal-graphite-text)] shadow-xl sm:w-[calc(100%-2rem)]">
       <header className="flex flex-col gap-3 border-b border-[color:var(--terminal-graphite-border)] p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:p-6">
         <div className="flex min-w-0 flex-col gap-2">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[color:var(--brand-primary)]"><Sparkles aria-hidden="true" /> Account options</p>
-          <h2 id="account-paths-title" className="text-balance text-xl font-bold tracking-tight sm:text-2xl">Challenge or Funded? Compare before you switch.</h2>
-          <p className="max-w-3xl text-sm leading-6 text-[color:var(--terminal-graphite-muted)]">Choose the account experience that matches how you want to trade. Review the rules, cost, and activation steps below.</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[color:var(--brand-primary)]"><Sparkles aria-hidden="true" /> Choose your trading account</p>
+          <h2 id="account-paths-title" className="text-balance text-xl font-bold tracking-tight sm:text-2xl">Go straight to Funded, or start with a Challenge.</h2>
+          <p className="max-w-3xl text-sm leading-6 text-[color:var(--terminal-graphite-muted)]">Compare account types, review the entry cost and rules, then choose what fits your trading plan. Keep using your Normal account until you decide to switch.</p>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--brand-primary)_45%,var(--terminal-graphite-border))] bg-[color:color-mix(in_srgb,var(--brand-primary)_10%,transparent)] px-3 py-1.5 text-xs font-bold text-[color:var(--brand-primary)]">
           <ShieldCheck aria-hidden="true" /> Current: {currentAccountLabel}
@@ -83,18 +83,19 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
       </header>
 
       <div className="flex flex-col gap-4 p-4 sm:p-6">
-        <ToggleGroup type="single" value={selectedPath} onValueChange={(value) => value && setSelectedPath(value as ConversionTarget)} variant="outline" className="grid w-full grid-cols-2" aria-label="Compare account types">
-          <ToggleGroupItem value="challenge" aria-label="Show Challenge account information" className="h-auto min-h-14 gap-2 px-3 py-2.5">
-            <Target aria-hidden="true" />
-            <span className="flex flex-col items-start text-left leading-tight"><strong>Challenge</strong><small className="font-normal text-muted-foreground">Pass an evaluation</small></span>
+        <ToggleGroup type="single" value={selectedPath} onValueChange={(value) => value && setSelectedPath(value as ConversionTarget)} variant="outline" className="grid w-full grid-cols-2 gap-3" aria-label="Compare account types">
+          <ToggleGroupItem value="funded" aria-label="Show Funded account information" className="h-auto min-h-16 justify-start gap-3 rounded-xl border-[color:color-mix(in_srgb,var(--brand-primary)_45%,var(--terminal-graphite-border))] bg-[color:color-mix(in_srgb,var(--brand-primary)_8%,var(--terminal-graphite-surface))] px-4 py-3 data-[state=on]:border-[color:var(--brand-primary)] data-[state=on]:bg-[color:color-mix(in_srgb,var(--brand-primary)_18%,var(--terminal-graphite-surface))]">
+            <CircleDollarSign aria-hidden="true" className="text-[color:var(--brand-primary)]" />
+            <span className="flex flex-1 flex-col items-start gap-1 text-left leading-tight"><strong>Funded account</strong><small className="font-normal text-muted-foreground">No evaluation required</small></span>
+            <span className="rounded-full bg-[color:var(--brand-primary)] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--brand-primary-foreground)]">Featured</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="funded" aria-label="Show Funded account information" className="h-auto min-h-14 gap-2 px-3 py-2.5">
-            <CircleDollarSign aria-hidden="true" />
-            <span className="flex flex-col items-start text-left leading-tight"><strong>Funded</strong><small className="font-normal text-muted-foreground">Start with capacity</small></span>
+          <ToggleGroupItem value="challenge" aria-label="Show Challenge account information" className="h-auto min-h-16 justify-start gap-3 rounded-xl px-4 py-3">
+            <Target aria-hidden="true" />
+            <span className="flex flex-col items-start text-left leading-tight"><strong>Challenge account</strong><small className="font-normal text-muted-foreground">Pass an evaluation</small></span>
           </ToggleGroupItem>
         </ToggleGroup>
 
-        <article className="grid gap-5 rounded-xl border border-[color:color-mix(in_srgb,var(--brand-primary)_35%,var(--terminal-graphite-border))] bg-[linear-gradient(145deg,color-mix(in_srgb,var(--brand-primary)_10%,var(--terminal-graphite-surface-2)),var(--terminal-graphite-surface-2))] p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+        <article className={`grid gap-5 rounded-xl border p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5 ${selectedPath === "funded" ? "border-[color:color-mix(in_srgb,var(--brand-primary)_55%,var(--terminal-graphite-border))] bg-[linear-gradient(145deg,color-mix(in_srgb,var(--brand-primary)_16%,var(--terminal-graphite-surface-2)),var(--terminal-graphite-surface-2))] shadow-lg shadow-[color:color-mix(in_srgb,var(--brand-primary)_10%,transparent)]" : "border-[color:var(--terminal-graphite-border)] bg-[color:var(--terminal-graphite-surface-2)]"}`}>
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -126,7 +127,7 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
               selectedPath === "challenge" ? <Button asChild><Link href="/participant/dashboard/challenge">Open Challenge <ArrowRight data-icon="inline-end" /></Link></Button> : <Button type="button" disabled>Current account</Button>
             ) : (
               <Button type="button" onClick={handlePrimaryAction} disabled={requiresClearBalances && !canConvert} aria-describedby={requiresClearBalances && !canConvert ? "account-conversion-requirement" : undefined}>
-                Switch to {selectedPath === "challenge" ? "Challenge" : "Funded"} <ArrowRight data-icon="inline-end" />
+                Continue to {selectedPath === "challenge" ? "Challenge" : "Funded plans"} <ArrowRight data-icon="inline-end" />
               </Button>
             )}
             <Button asChild variant="ghost"><Link href={`/participant/dashboard/plans?category=${selectedPath}`}>View {selectedPath === "challenge" ? "rules" : "plans"}</Link></Button>
