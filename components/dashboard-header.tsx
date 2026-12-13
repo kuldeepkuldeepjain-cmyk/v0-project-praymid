@@ -1,16 +1,14 @@
 "use client"
 
-import { RefreshCw, Bell, Search, Command } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Bell, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { useState, useEffect } from "react"
-import { getAdminData } from "@/lib/auth"
 import { CreateAdminDialog } from "@/components/create-admin-dialog"
+import { getAdminData } from "@/lib/auth"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -25,110 +23,68 @@ export function DashboardHeader({ onRefresh, isRefreshing }: DashboardHeaderProp
   const [adminData, setAdminData] = useState<{ email: string; role: string } | null>(null)
 
   useEffect(() => {
-    const data = getAdminData()
-    setAdminData(data)
+    setAdminData(getAdminData())
   }, [])
 
   return (
-    <header className="h-16 glass border-b-0 sticky top-0 z-50 shadow-lg">
-      <div className="flex items-center justify-between h-full px-6">
-        <div className="flex items-center gap-4 flex-1">
-          <div className="relative w-72 hidden md:block">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <Input
-              placeholder="Search participants..."
-              className="pl-9 pr-12 h-10 bg-white/80 border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-[#E85D3B] focus:ring-[#E85D3B]/20 rounded-xl shadow-sm transition-all duration-300"
-            />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              <kbd className="pointer-events-none h-5 select-none items-center gap-1 rounded-lg border border-gray-200 bg-gray-100 px-1.5 font-mono text-[10px] font-medium opacity-100 hidden sm:flex text-gray-500">
-                <Command className="h-3 w-3" />K
-              </kbd>
-            </div>
-          </div>
-        </div>
+    <header className="sticky top-0 z-50 h-16 border-b border-border bg-background/95 text-foreground shadow-sm backdrop-blur">
+      <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6">
+        <p className="hidden text-sm font-semibold tracking-wide text-muted-foreground md:block">Operations workspace</p>
 
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <CreateAdminDialog />
 
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="h-10 w-10 text-gray-600 hover:text-[#E85D3B] hover:bg-[#E85D3B]/10 rounded-xl transition-all duration-300"
+            className="size-10 rounded-xl text-muted-foreground hover:bg-primary/10 hover:text-primary"
             onClick={onRefresh}
             disabled={isRefreshing}
+            aria-label={isRefreshing ? "Refreshing dashboard" : "Refresh dashboard"}
+            title="Refresh dashboard"
           >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            <RefreshCw aria-hidden="true" className={isRefreshing ? "animate-spin" : ""} />
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 relative text-gray-600 hover:text-[#7c3aed] hover:bg-[#7c3aed]/10 rounded-xl transition-all duration-300"
+                className="size-10 rounded-xl text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                aria-label="Admin notifications"
               >
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-2 right-2 h-2 w-2 bg-[#E85D3B] rounded-full animate-pulse" />
+                <Bell aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 glass border-0 shadow-xl rounded-xl">
-              <DropdownMenuLabel className="text-gray-900 font-semibold">Notifications</DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-gray-100" />
-              <DropdownMenuItem className="flex flex-col items-start gap-1 py-3 focus:bg-[#E85D3B]/5 rounded-lg cursor-pointer">
-                <span className="font-medium text-gray-900">New participant registered</span>
-                <span className="text-xs text-gray-500">sheetal@gmail.com joined 2 hours ago</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex flex-col items-start gap-1 py-3 focus:bg-[#E85D3B]/5 rounded-lg cursor-pointer">
-                <span className="font-medium text-gray-900">Contribution submitted</span>
-                <span className="text-xs text-gray-500">$100 USDT awaiting verification</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="bg-gray-100" />
-              <DropdownMenuItem className="text-center text-[#E85D3B] focus:bg-[#E85D3B]/5 rounded-lg cursor-pointer font-medium">
-                View all notifications
-              </DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-72 border-border bg-card text-card-foreground shadow-xl">
+              <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <p role="status" className="px-3 py-4 text-sm leading-relaxed text-muted-foreground">No admin notifications are available in this view.</p>
             </DropdownMenuContent>
           </DropdownMenu>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-10 gap-2 pl-2 pr-3 ml-1 text-gray-900 hover:bg-gray-100 rounded-xl transition-all duration-300"
-              >
-                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#E85D3B] to-[#f97316] flex items-center justify-center shadow-md">
-                  <span className="text-sm font-bold text-white">
-                    {adminData?.email?.charAt(0).toUpperCase() || "A"}
-                  </span>
-                </div>
-                <div className="hidden sm:flex flex-col items-start">
-                  <span className="text-sm font-semibold leading-none text-gray-900">
-                    {adminData?.email?.split("@")[0] || "Admin"}
-                  </span>
-                  <span className="text-[10px] text-[#E85D3B] capitalize font-medium">
-                    {adminData?.role || "admin"}
-                  </span>
-                </div>
+              <Button type="button" variant="ghost" className="ml-1 h-10 gap-2 rounded-xl px-2 text-foreground hover:bg-muted">
+                <span className="flex size-8 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-sm font-bold text-primary">
+                  {adminData?.email?.charAt(0).toUpperCase() || "A"}
+                </span>
+                <span className="hidden min-w-0 flex-col items-start sm:flex">
+                  <span className="max-w-36 truncate text-sm font-semibold leading-none">{adminData?.email?.split("@")[0] || "Admin"}</span>
+                  <span className="mt-1 text-xs capitalize text-muted-foreground">{adminData?.role || "Role unavailable"}</span>
+                </span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 glass border-0 shadow-xl rounded-xl">
+            <DropdownMenuContent align="end" className="w-64 border-border bg-card text-card-foreground shadow-xl">
               <DropdownMenuLabel>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold text-gray-900">{adminData?.email || "admin@system.com"}</span>
-                  <Badge className="w-fit mt-1.5 capitalize text-xs bg-gradient-to-r from-[#E85D3B] to-[#f97316] text-white border-0 shadow-sm">
-                    {adminData?.role || "admin"}
-                  </Badge>
-                </div>
+                <span className="flex flex-col gap-2">
+                  <span className="break-all text-sm font-semibold">{adminData?.email || "Account details unavailable"}</span>
+                  {adminData?.role ? <Badge variant="outline" className="w-fit capitalize">{adminData.role}</Badge> : null}
+                </span>
               </DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-gray-100" />
-              <DropdownMenuItem className="focus:bg-[#E85D3B]/5 text-gray-700 rounded-lg cursor-pointer">
-                Profile Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-[#E85D3B]/5 text-gray-700 rounded-lg cursor-pointer">
-                Preferences
-              </DropdownMenuItem>
-              <DropdownMenuItem className="focus:bg-[#E85D3B]/5 text-gray-700 rounded-lg cursor-pointer">
-                Help & Support
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

@@ -54,7 +54,7 @@ const managementItems = [
 ]
 
 const systemItems = [
-  { id: "notifications", label: "Notifications", icon: Bell, badge: "3" },
+  { id: "notifications", label: "Notifications", icon: Bell, badge: null },
   { id: "settings", label: "Settings", icon: Settings, badge: null },
 ]
 

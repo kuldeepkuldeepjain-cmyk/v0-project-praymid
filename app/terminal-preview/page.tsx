@@ -6,7 +6,7 @@ export default function TerminalPreviewPage() {
   return (
     <div className="elite-terminal-workspace">
       <div className="elite-terminal-platform">
-        <ForexTradingPlatform participantEmail="demo@elitefund.com" walletBalance={100000} />
+        <ForexTradingPlatform participantEmail="demo@elitefund.com" walletBalance={100000} isPreviewMode />
       </div>
     </div>
   )

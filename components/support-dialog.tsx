@@ -51,7 +51,7 @@ export function SupportDialog({ open, onOpenChange, participantEmail }: SupportD
 
       toast({
         title: "Ticket Submitted",
-        description: "Our support team will respond within 24 hours",
+        description: "Your request was submitted. You can check its status in your account support area.",
       })
 
       setCategory("")

@@ -3,13 +3,14 @@
 import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, MessageSquare, Mail, Loader2, CheckCircle, Clock, ShieldCheck } from "lucide-react"
+import { ArrowLeft, MessageSquare, Mail, Loader2, CheckCircle, Clock, RefreshCw, ShieldCheck } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { isParticipantAuthenticated } from "@/lib/auth"
 
@@ -24,10 +25,10 @@ interface SupportTicket {
 }
 
 const STATUS_STYLES: Record<SupportTicket["status"], string> = {
-  open: "bg-amber-100 text-amber-700 border-amber-200",
-  in_progress: "bg-sky-100 text-sky-700 border-sky-200",
-  resolved: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  closed: "bg-slate-100 text-slate-600 border-slate-200",
+  open: "border-amber-400/30 bg-amber-400/10 text-amber-200",
+  in_progress: "border-sky-400/30 bg-sky-400/10 text-sky-200",
+  resolved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
+  closed: "border-border bg-muted text-muted-foreground",
 }
 
 const STATUS_LABELS: Record<SupportTicket["status"], string> = {
@@ -45,6 +46,7 @@ export default function HelpPage() {
   const [submitted, setSubmitted] = useState(false)
   const [tickets, setTickets] = useState<SupportTicket[]>([])
   const [loadingTickets, setLoadingTickets] = useState(true)
+  const [ticketsError, setTicketsError] = useState("")
   const [supportForm, setSupportForm] = useState({
     subject: "",
     message: "",
@@ -54,12 +56,14 @@ export default function HelpPage() {
 
   const fetchTickets = useCallback(async () => {
     try {
-      const res = await fetch("/api/support/tickets", { credentials: "include" })
-      if (!res.ok) return
-      const data = await res.json()
-      if (data.success) setTickets(data.tickets || [])
+      const res = await fetch("/api/support/tickets", { credentials: "include", cache: "no-store" })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) throw new Error(data.error || "Ticket history is unavailable right now.")
+      setTickets(Array.isArray(data.tickets) ? data.tickets : [])
+      setTicketsError("")
     } catch (error) {
       console.error("[v0] Failed to load support tickets:", error)
+      setTicketsError("We could not load your support history. Please try again.")
     } finally {
       setLoadingTickets(false)
     }
@@ -112,77 +116,79 @@ export default function HelpPage() {
 
   if (!mounted) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#E85D3B] animate-pulse" />
+      <div className="participant-home-workspace flex min-h-dvh items-center justify-center bg-background px-4 text-foreground" role="status">
+        <Loader2 aria-hidden="true" className="size-5 animate-spin text-primary" />
+        <span className="sr-only">Loading support workspace</span>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-white border-b border-slate-100 sticky top-0 z-40">
-        <div className="px-4 py-4 flex items-center gap-4">
-          <Link href="/participant/dashboard/profile">
-            <Button variant="ghost" size="icon" className="h-10 w-10">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <h1 className="text-lg font-semibold text-slate-900">Help & Support</h1>
+    <div className="participant-home-workspace min-h-dvh bg-background pb-24 font-sans text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-8">
+          <Button asChild variant="ghost" size="icon" className="size-11 shrink-0">
+            <Link href="/participant/dashboard/profile" aria-label="Back to profile"><ArrowLeft aria-hidden="true" /></Link>
+          </Button>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">Account settings</p>
+            <h1 className="text-lg font-semibold">Help & Support</h1>
+          </div>
         </div>
       </header>
 
-      <main className="px-4 py-6 space-y-6">
+      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-8">
         {/* Contact Support */}
-        <Card className="border-0 shadow-sm bg-white">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                <MessageSquare className="h-5 w-5 text-[#7c3aed]" />
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="flex flex-col gap-4 p-5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <MessageSquare aria-hidden="true" className="size-5" />
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900">Contact Support</h3>
-                <p className="text-sm text-slate-500">Can&apos;t find what you&apos;re looking for?</p>
+                <h3 className="font-semibold">Contact support</h3>
+                <p className="text-sm text-muted-foreground">Can&apos;t find what you&apos;re looking for?</p>
               </div>
             </div>
 
-            <div className="mb-5 rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm">
-              <p className="font-medium text-slate-700">Contact us by email</p>
-              <div className="mt-2 flex flex-col gap-1">
-                <a href="mailto:support@elitefund.sbs" className="text-cyan-700 hover:underline">support@elitefund.sbs</a>
-                <a href="mailto:care@elitefunds.sbs" className="text-cyan-700 hover:underline">care@elitefunds.sbs</a>
-              </div>
+            <div className="mb-5 rounded-lg border border-border bg-background p-3 text-sm">
+              <p className="font-medium text-foreground">Contact us by email</p>
+              <a href="mailto:support@elitefund.sbs" className="mt-2 inline-flex min-h-11 items-center text-primary hover:underline">support@elitefund.sbs</a>
             </div>
 
             {submitted ? (
               <div className="text-center py-8">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="h-8 w-8 text-emerald-600" />
+                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+                  <CheckCircle aria-hidden="true" className="size-8" />
                 </div>
-                <h4 className="font-semibold text-slate-900 mb-2">Request Submitted!</h4>
-                <p className="text-sm text-slate-500">We&apos;ll get back to you within 24 hours.</p>
+                <h4 className="mb-2 font-semibold text-foreground">Request submitted</h4>
+                <p className="text-sm text-muted-foreground">Your request is in the support queue. You can follow its status in Your Messages.</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Subject</Label>
+                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="support-subject">Subject</Label>
                   <Input
+                    id="support-subject"
                     value={supportForm.subject}
                     onChange={(e) => setSupportForm({ ...supportForm, subject: e.target.value })}
                     placeholder="What do you need help with?"
+                    className="min-h-11"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Message</Label>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="support-message">Message</Label>
                   <Textarea
+                    id="support-message"
                     value={supportForm.message}
                     onChange={(e) => setSupportForm({ ...supportForm, message: e.target.value })}
                     placeholder="Describe your issue in detail..."
                     rows={4}
                   />
                 </div>
-                <Button onClick={handleSubmitSupport} disabled={isSubmitting} className="w-full bg-[#7c3aed]">
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Mail className="h-4 w-4 mr-2" />}
-                  Send Message
+                <Button type="button" onClick={handleSubmitSupport} disabled={isSubmitting} className="min-h-11 w-full">
+                  {isSubmitting ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Mail data-icon="inline-start" />}
+                  {isSubmitting ? "Sending…" : "Send message"}
                 </Button>
               </div>
             )}
@@ -190,48 +196,58 @@ export default function HelpPage() {
         </Card>
 
         {/* Private ticket history: the API scopes this list to the signed-in participant. */}
-        <Card className="border-0 shadow-sm bg-white">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center">
-                <ShieldCheck className="h-5 w-5 text-cyan-700" />
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="flex flex-col gap-4 p-5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <ShieldCheck aria-hidden="true" className="size-5" />
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900">Your Messages</h3>
-                <p className="text-sm text-slate-500">Only your private support conversation appears here</p>
+                <h3 className="font-semibold">Your messages</h3>
+                <p className="text-sm text-muted-foreground">Only your private support conversation appears here.</p>
               </div>
             </div>
 
+            {ticketsError ? (
+              <Alert variant="destructive">
+                <AlertTitle>Ticket history unavailable</AlertTitle>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{ticketsError}</span>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={loadingTickets} onClick={() => { setLoadingTickets(true); void fetchTickets() }}>
+                    <RefreshCw data-icon="inline-start" className={loadingTickets ? "animate-spin" : ""} />Try again
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : null}
+
             {loadingTickets ? (
-              <div className="flex items-center justify-center py-8 text-slate-400">
-                <Loader2 className="h-5 w-5 animate-spin" />
+              <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground" role="status">
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />Loading ticket history
               </div>
             ) : tickets.length === 0 ? (
-              <div className="text-center py-8 text-sm text-slate-400">
-                No messages yet. Submit a request above to start a conversation.
-              </div>
+              ticketsError ? null : <div className="py-8 text-center text-sm leading-relaxed text-muted-foreground">No messages yet. Submit a request above to start a conversation.</div>
             ) : (
-              <div className="space-y-3">
+              <div className="flex flex-col gap-3">
                 {tickets.map((ticket) => (
-                  <div key={ticket.id} className="rounded-lg border border-slate-100 p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-medium text-slate-900 text-sm leading-snug text-pretty">{ticket.subject}</p>
+                  <article key={ticket.id} className="flex flex-col gap-2 rounded-lg border border-border bg-background p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-pretty text-sm font-medium leading-snug">{ticket.subject}</p>
                       <Badge variant="outline" className={`shrink-0 text-xs ${STATUS_STYLES[ticket.status]}`}>
                         {STATUS_LABELS[ticket.status]}
                       </Badge>
                     </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{ticket.message}</p>
-                    <div className="flex items-center gap-1 text-xs text-slate-400">
-                      <Clock className="h-3 w-3" />
-                      {new Date(ticket.created_at).toLocaleString()}
+                    <p className="text-sm leading-relaxed text-muted-foreground">{ticket.message}</p>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock aria-hidden="true" className="size-3" />
+                      <time dateTime={ticket.created_at}>{new Date(ticket.created_at).toLocaleString()}</time>
                     </div>
-                    {ticket.admin_response && (
-                      <div className="mt-2 rounded-md bg-cyan-50 border border-cyan-100 p-3">
-                        <p className="text-xs font-semibold text-cyan-700 mb-1">Support Team</p>
-                        <p className="text-sm text-slate-700 leading-relaxed">{ticket.admin_response}</p>
+                    {ticket.admin_response ? (
+                      <div className="mt-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+                        <p className="mb-1 text-xs font-semibold text-primary">Support team</p>
+                        <p className="text-sm leading-relaxed text-foreground">{ticket.admin_response}</p>
                       </div>
-                    )}
-                  </div>
+                    ) : null}
+                  </article>
                 ))}
               </div>
             )}
