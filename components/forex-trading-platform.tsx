@@ -63,8 +63,8 @@ import type { ReactNode } from "react"
 
 // ─── Workspace layout (UI preferences only — never market or account data) ──
 
-const DOCK_AUTOSAVE_ID = "elitefund-terminal-workspace-v3"
-const DOCK_CHART_ORDER_AUTOSAVE_ID = "elitefund-terminal-chart-order-v8"
+const DOCK_AUTOSAVE_ID = "elitefund-terminal-workspace-v4"
+const DOCK_CHART_ORDER_AUTOSAVE_ID = "elitefund-terminal-chart-order-v12"
 
 function DockGroup({
   enabled,
@@ -1611,6 +1611,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const [mobileTab, setMobileTab]     = useState<"market" | "chart" | "order" | "portfolio" | "account">("chart")
   const [isCompactViewport, setIsCompactViewport] = useState(false)
   const [isPhoneViewport, setIsPhoneViewport] = useState(false)
+  const [isWideDesktop, setIsWideDesktop] = useState(false)
   const [modifyTarget, setModifyTarget] = useState<ModifyTarget>(null)
   const [tradeConfirm, setTradeConfirm] = useState<TradeConfirm>(null)
   const [tradeRestrictionNotice, setTradeRestrictionNotice] = useState<string | null>(null)
@@ -1658,6 +1659,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const updateViewport = () => {
     setIsCompactViewport(window.innerWidth < 1024)
     setIsPhoneViewport(window.innerWidth < 768 || (window.innerWidth < 1024 && window.innerHeight < 600 && window.innerWidth > window.innerHeight))
+    setIsWideDesktop(window.innerWidth >= 1200)
   }
   updateViewport()
   window.addEventListener("resize", updateViewport)
@@ -1746,7 +1748,9 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const resetTerminalLayout = () => {
     try {
       window.localStorage.removeItem(`react-resizable-panels:${DOCK_AUTOSAVE_ID}`)
+      window.localStorage.removeItem(`react-resizable-panels:${DOCK_AUTOSAVE_ID}-wide`)
       window.localStorage.removeItem(`react-resizable-panels:${DOCK_CHART_ORDER_AUTOSAVE_ID}`)
+      window.localStorage.removeItem(`react-resizable-panels:${DOCK_CHART_ORDER_AUTOSAVE_ID}-wide`)
     } catch {}
     setLayoutKey(key => key + 1)
   }
@@ -3750,11 +3754,11 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         onResetLayout={resetTerminalLayout}
       />
       <div className={`apple-terminal-panel-layout ${mobileTab === "portfolio" ? "hidden lg:flex lg:min-w-0 lg:flex-1" : "flex min-w-0 flex-1"}`}>
-      <DockGroup key={layoutKey} enabled={dockEnabled}>
+      <DockGroup key={`${layoutKey}-${isWideDesktop ? "wide" : "standard"}`} enabled={dockEnabled} autoSaveId={isWideDesktop ? `${DOCK_AUTOSAVE_ID}-wide` : DOCK_AUTOSAVE_ID}>
 
         {/* ── LEFT: Market Watch ──────────────────────���──────��������───────────────��� */}
         {(!dockEnabled || !chartExpanded) && (
-        <DockPanel enabled={dockEnabled} id="market" order={1} defaultSize={26} minSize={22} maxSize={34}>
+        <DockPanel enabled={dockEnabled} id="market" order={1} defaultSize={isWideDesktop ? 22 : 26} minSize={isWideDesktop ? 18 : 22} maxSize={isWideDesktop ? 26 : 34}>
 	        <div
           role="region"
           aria-label="Market Watch, Instrument Overview, and Trading Info"
@@ -3938,8 +3942,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
         {!chartExpanded && <DockHandle enabled={dockEnabled} />}
         <DockPanel enabled={dockEnabled} id="workspace" order={2} defaultSize={74} minSize={66}>
         <div className="apple-terminal-main-column">
-        <DockGroup enabled={dockEnabled} direction="vertical" autoSaveId={DOCK_CHART_ORDER_AUTOSAVE_ID}>
-        <DockPanel enabled={dockEnabled} id="chart" order={1} defaultSize={55} minSize={45} maxSize={72}>
+        <DockGroup key={isWideDesktop ? "wide" : "standard"} enabled={dockEnabled} direction={isWideDesktop ? "horizontal" : "vertical"} autoSaveId={isWideDesktop ? `${DOCK_CHART_ORDER_AUTOSAVE_ID}-wide` : DOCK_CHART_ORDER_AUTOSAVE_ID}>
+        <DockPanel enabled={dockEnabled} id="chart" order={1} defaultSize={isWideDesktop ? 60 : 55} minSize={isWideDesktop ? 45 : 45} maxSize={isWideDesktop ? 74 : 72}>
         <div className={`${tradeScrollStyles.chartColumn} apple-terminal-chart-column min-w-0 flex-1 flex-col ${dockEnabled ? "h-full w-full" : ""} ${mobileTab !== "chart" ? "hidden" : "flex"} ${mobileTab === "chart" ? "flex" : "hidden lg:flex"} ${chartExpanded ? "is-chart-expanded" : ""}`}>
           {/* Pair header */}
           {selectedPair ? (
@@ -4322,7 +4326,7 @@ setSelectedPair(p)
         {!rightPanelHidden && !(dockEnabled && chartExpanded) && (
         <>
         <DockHandle enabled={dockEnabled} />
-        <DockPanel enabled={dockEnabled} id="order" order={2} defaultSize={45} minSize={28} maxSize={55}>
+        <DockPanel enabled={dockEnabled} id="order" order={2} defaultSize={isWideDesktop ? 40 : 45} minSize={isWideDesktop ? 26 : 28} maxSize={isWideDesktop ? 52 : 55}>
         <div className={`apple-terminal-order flex-col shrink-0 ${mobileTab !== "order" || chartExpanded ? "hidden" : "flex"} ${mobileTab === "order" ? "flex" : "hidden lg:flex"}`}
           style={{ flex: dockEnabled ? "1 1 auto" : `0 0 ${orderPanelWidth}px`, width: dockEnabled ? "100%" : undefined, height: dockEnabled ? "100%" : undefined, maxWidth: "100%", borderTop: "1px solid #243752", background: "linear-gradient(180deg, #0a1321 0%, #070b13 100%)" }}>
 

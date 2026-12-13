@@ -13153,3 +13153,721 @@ body:has(.elite-terminal-shell) {
 @media (prefers-reduced-motion: reduce) {
   .reference-terminal .terminal-indicator-toolbar button { transition: none; }
 }
+
+/* Desktop workstation: full-height chart, reachable order ticket, and quieter data surfaces. */
+@media (min-width: 1024px) {
+  html:has(.reference-terminal),
+  body:has(.reference-terminal) {
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .elite-terminal-shell:has(.reference-terminal),
+  .elite-terminal-workspace:has(> .elite-terminal-platform) {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .elite-terminal-workspace:has(> .elite-terminal-platform) {
+    display: flex !important;
+    flex: 1 1 0% !important;
+  }
+
+  .elite-terminal-platform:has(> .reference-terminal) {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal > .reference-desktop-header {
+    flex: 0 0 52px;
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .reference-terminal .terminal-toolbar,
+  .reference-terminal .terminal-toolbar-row {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding-block: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal > .terminal-account-bar {
+    flex: 0 0 52px;
+    height: 52px;
+    min-height: 52px;
+    padding: 4px 16px !important;
+  }
+
+  .reference-terminal .terminal-account-dock {
+    min-height: 40px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-account-stats {
+    border: 0 !important;
+  }
+
+  .reference-terminal .terminal-stat + .terminal-stat {
+    border-left: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 80%, transparent) !important;
+  }
+
+  .reference-terminal .terminal-account-actions {
+    gap: 12px !important;
+    margin-left: 16px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-account-actions .terminal-action {
+    height: 34px;
+    padding-inline: 10px;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--terminal-graphite-muted) !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-account-actions .terminal-action-primary {
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .terminal-account-actions .terminal-action:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--brand-primary) 10%, transparent) !important;
+    color: var(--terminal-graphite-text) !important;
+  }
+
+  .reference-terminal > .terminal-watch-strip {
+    flex: 0 0 52px;
+    min-height: 52px;
+    height: 52px;
+    gap: 0 !important;
+    padding: 4px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 68%, transparent) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-card {
+    min-width: 142px !important;
+    height: 42px !important;
+    padding-inline: 12px !important;
+    border: 0 !important;
+    border-right: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 72%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-card:hover {
+    background: color-mix(in srgb, var(--brand-primary) 6%, transparent) !important;
+    transform: none;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-card.is-selected {
+    background: transparent !important;
+    box-shadow: inset 0 -2px var(--brand-primary) !important;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-icon {
+    width: 25px !important;
+    height: 25px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-up,
+  .reference-terminal .terminal-watch-strip .reference-watch-down {
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-watch-strip .reference-watch-add,
+  .reference-terminal .terminal-watch-strip .reference-watch-theme {
+    width: 38px !important;
+    height: 38px !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .apple-terminal-grid {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: var(--terminal-graphite-bg) !important;
+  }
+
+  .reference-terminal .apple-terminal-market,
+  .reference-terminal .apple-terminal-chart-column,
+  .reference-terminal .apple-terminal-order {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .apple-terminal-market {
+    border-right: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 78%, transparent) !important;
+  }
+
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] {
+    width: 64px !important;
+    flex: 0 0 64px !important;
+    padding: 6px !important;
+    border-right: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 74%, transparent) !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] [role="group"] {
+    padding-block: 4px !important;
+    border-bottom-color: color-mix(in srgb, var(--terminal-graphite-border) 58%, transparent) !important;
+  }
+
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] button {
+    border-color: transparent !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] button:hover,
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] button[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--brand-primary) 11%, transparent) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .apple-terminal-market > header {
+    padding: 12px 14px 10px !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .apple-terminal-market [role="search"] {
+    height: 38px !important;
+    padding-inline: 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--terminal-graphite-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .apple-terminal-market [role="search"]:focus-within {
+    outline: 0 !important;
+    border-bottom-color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .apple-terminal-market [aria-label="Instrument categories"] {
+    gap: 8px !important;
+    padding: 4px 0 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .apple-terminal-market [aria-label="Instrument categories"] button {
+    min-height: 34px !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .apple-terminal-market [aria-label="Instrument categories"] button[aria-pressed="true"] {
+    border-bottom-color: var(--brand-primary) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .apple-terminal-market .mw-row {
+    position: relative;
+    padding-block: 9px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 40%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .apple-terminal-market .mw-row[aria-current="true"] {
+    box-shadow: inset 2px 0 var(--brand-primary) !important;
+    background: color-mix(in srgb, var(--brand-primary) 5%, transparent) !important;
+  }
+
+  .reference-terminal .apple-terminal-market .mw-row:hover {
+    background: color-mix(in srgb, var(--brand-primary) 7%, transparent) !important;
+  }
+
+  .reference-terminal .apple-terminal-market .apple-terminal-instrument-overview {
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 65%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .apple-instrument-overview-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+  }
+
+  .reference-terminal .apple-instrument-overview-metrics > div {
+    min-height: 40px;
+    padding: 5px 7px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: inset -1px 0 color-mix(in srgb, var(--terminal-graphite-border) 55%, transparent), inset 0 -1px color-mix(in srgb, var(--terminal-graphite-border) 45%, transparent);
+  }
+
+  .reference-terminal .apple-terminal-chart-column {
+    border-right: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 78%, transparent) !important;
+  }
+
+  .reference-terminal .chart-header.terminal-market-dock {
+    padding: 7px 12px 4px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 60%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-market-dock-primary-row {
+    min-height: 36px;
+    padding-bottom: 4px !important;
+    border-bottom: 0 !important;
+  }
+
+  .reference-terminal .terminal-indicator-toolbar {
+    min-height: 32px !important;
+    height: 32px !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 2px 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 50%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-indicator-toolbar button {
+    min-height: 26px !important;
+    height: 26px !important;
+    padding-inline: 7px !important;
+    border: 1px solid transparent !important;
+    border-radius: 5px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-indicator-toolbar button[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--brand-primary) 36%, transparent) !important;
+    background: color-mix(in srgb, var(--brand-primary) 12%, transparent) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .chart-timeframe-toolbar,
+  .reference-terminal .timeframeStrip {
+    padding: 3px 8px !important;
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 56%, transparent) !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .chart-timeframe-toolbar button,
+  .reference-terminal .timeframeStrip button {
+    border: 0 !important;
+    border-radius: 5px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .chart-timeframe-toolbar button[aria-pressed="true"],
+  .reference-terminal .timeframeStrip button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--brand-primary) 12%, transparent) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .apple-terminal-order {
+    border-top: 0 !important;
+    border-left: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 78%, transparent) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-order-panel-header {
+    min-height: 44px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 60%, transparent) !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-order-view-dock {
+    margin-block: 3px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-order-view-dock button {
+    min-width: 58px !important;
+    border-bottom: 2px solid transparent !important;
+    background: transparent !important;
+    color: var(--terminal-graphite-muted) !important;
+  }
+
+  .reference-terminal .terminal-order-view-dock button[aria-pressed="true"] {
+    border-bottom-color: var(--brand-primary) !important;
+    background: transparent !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .mobile-order-ticket {
+    gap: 8px !important;
+    padding: 10px !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .mobile-order-ticket-banner {
+    padding: 0 0 8px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 56%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-order-type-dock {
+    gap: 6px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 56%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-order-type-dock button,
+  .reference-terminal .terminal-order-type-dock button[data-order-type] {
+    min-height: 38px !important;
+    height: 38px !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--terminal-graphite-muted) !important;
+  }
+
+  .reference-terminal .terminal-order-type-dock button[data-order-type][aria-pressed="true"] {
+    border-bottom-color: var(--brand-primary) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .reference-terminal .terminal-order-quote-dock {
+    min-height: 50px !important;
+    border: 0 !important;
+    border-block: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 55%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .reference-terminal .terminal-order-quote-dock .mobile-quote-side {
+    min-height: 50px !important;
+    background: color-mix(in srgb, var(--order-side-color) 8%, transparent) !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .terminal-order-quote-dock .mobile-quote-side[data-active="true"] {
+    background: color-mix(in srgb, var(--order-side-color) 15%, transparent) !important;
+    box-shadow: inset 0 -2px var(--order-side-color) !important;
+  }
+
+  .reference-terminal .mobile-order-risk,
+  .reference-terminal .mobile-order-metrics {
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 56%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .reference-terminal .mobile-order-metrics > div {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: inset -1px 0 color-mix(in srgb, var(--terminal-graphite-border) 48%, transparent);
+  }
+
+  .reference-terminal .terminal-dock-handle {
+    background: var(--terminal-graphite-bg) !important;
+    border-color: color-mix(in srgb, var(--terminal-graphite-border) 60%, transparent) !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .apple-trading-terminal.reference-terminal.mt5-terminal > .apple-terminal-grid {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal > .terminal-watch-strip {
+    flex: 0 0 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+  }
+
+  .reference-terminal .terminal-dock-group:not(.terminal-dock-group-vertical) {
+    min-width: 0;
+    min-height: 0;
+    flex-direction: row !important;
+  }
+
+  .reference-terminal .terminal-dock-group:not(.terminal-dock-group-vertical) > .terminal-dock-panel {
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .reference-terminal .terminal-dock-group:not(.terminal-dock-group-vertical) > .terminal-dock-handle {
+    flex: 0 0 5px;
+    width: 5px;
+    min-width: 5px;
+    height: 100%;
+    min-height: 0;
+    border: 0 !important;
+    border-inline: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 60%, transparent) !important;
+    cursor: col-resize;
+  }
+
+  .reference-terminal .terminal-dock-group:not(.terminal-dock-group-vertical) > .terminal-dock-handle > span {
+    width: 2px;
+    height: 28px;
+  }
+
+  .reference-terminal .apple-terminal-order > .flex-1 {
+    min-height: 0 !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .terminal-order-type-dock {
+    gap: 8px !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 56%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .terminal-order-type-dock button,
+  .apple-trading-terminal.reference-terminal.mt5-terminal .terminal-order-type-dock button[data-order-type] {
+    min-height: 38px !important;
+    height: 38px !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--terminal-graphite-muted) !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .terminal-order-type-dock button[data-order-type][aria-pressed="true"] {
+    border-bottom-color: var(--brand-primary) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-volume,
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-risk,
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-pending,
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-metrics {
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 50%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-volume {
+    padding: 8px 0 !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-risk-toggle,
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-advanced-toggle {
+    min-height: 38px !important;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 50%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-metrics > div {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: inset -1px 0 color-mix(in srgb, var(--terminal-graphite-border) 48%, transparent);
+  }
+
+  .reference-terminal .apple-terminal-market .terminal-rate-details {
+    padding-inline: 10px !important;
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 55%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] {
+    padding: 8px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 55%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] header > span {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] [role="tablist"] {
+    gap: 10px !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] [role="tab"] {
+    min-height: 32px !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] [role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--brand-primary) !important;
+    color: var(--brand-primary) !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] [role="tabpanel"] {
+    padding: 0 !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-instrument-stack section[aria-label$="trading information"] [role="tabpanel"] dl {
+    padding-inline: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 45%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-terminal .terminal-watch-strip .reference-watch-card,
+  .reference-terminal nav[aria-label="Trading activity shortcuts"] button {
+    transition: none !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-ticket {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-ticket > * {
+    grid-column: 1 !important;
+  }
+
+  .apple-trading-terminal.reference-terminal.mt5-terminal .mobile-order-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: auto !important;
+  }
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row {
+  min-height: 58px;
+  padding: 8px 12px !important;
+  border-bottom-color: color-mix(in srgb, var(--terminal-graphite-border) 46%, transparent) !important;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row > div {
+  grid-template-columns: minmax(0, 1fr) 78px 58px !important;
+  gap: 8px !important;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row .mw-badge {
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--terminal-graphite-border) 65%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--terminal-graphite-border) 18%, transparent);
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:hover,
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:focus-visible {
+  background: color-mix(in srgb, var(--brand-primary) 8%, transparent) !important;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand-primary) 70%, transparent);
+  outline-offset: -2px;
+}
+
+.apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row[aria-current="true"] {
+  background: color-mix(in srgb, var(--brand-primary) 9%, transparent) !important;
+  box-shadow: inset 2px 0 var(--brand-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apple-trading-terminal.reference-terminal.mt5-terminal .apple-terminal-market .mw-row {
+    transition: none;
+  }
+}

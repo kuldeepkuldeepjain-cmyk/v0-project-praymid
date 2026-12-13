@@ -3,7 +3,7 @@ import { getPool } from "@/lib/db"
 import { PAIRS_CONFIG } from "@/lib/forex-instruments"
 import { requireParticipantSession } from "@/lib/auth-middleware"
 import { liquidateFundedAccountIfBreached } from "@/lib/funded-liquidation"
-import { calculateChallengeMargin, calculateChallengePnl, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
+import { calculateChallengeMargin, calculateChallengePnl, calculateChallengeStopRisk, getChallengePlan, getChallengeSnapshot } from "@/lib/challenge-account"
 import { activateFundedChallenge, failChallengeAccount, getChallengeExecutionPrice, getChallengeOpenPositionPnl, getLiveChallengeRates } from "@/lib/challenge-account-server"
 import {
   applyFundedRateMap,
@@ -250,6 +250,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: "Stop loss and take profit must be valid for the verified execution price." }, { status: 400 })
       }
     }
+    if (isChallengeAccount && (action === "open" || action === "pending")) {
+      const entryPrice = action === "open" ? challengeExecutionPrice : Number(trade.targetPrice)
+      const stopLoss = trade.sl === null || trade.sl === undefined ? null : Number(trade.sl)
+      if (stopLoss === null) {
+        return NextResponse.json({ success: false, error: "Challenge trades require a stop loss." }, { status: 400 })
+      }
+      const risk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), Number(entryPrice), stopLoss, challengeRates)
+      const maxRisk = challengePlan!.startingBalance * challengePlan!.maximumRiskPerTradePercent / 100
+      if (risk === null || risk > maxRisk) {
+        return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan!.maximumRiskPerTradePercent}% of starting balance per trade ($${maxRisk.toFixed(2)}).` }, { status: 400 })
+      }
+    }
     const riskCheckedTrade = action === "open" && challengeExecutionPrice !== null
       ? { ...trade, openPrice: challengeExecutionPrice, margin: calculateChallengeMargin(trade.pair, Number(trade.lotSize), challengeExecutionPrice, Number(trade.leverage), challengeRates) }
       : trade
@@ -302,6 +314,16 @@ export async function POST(req: NextRequest) {
         if (accountIsChallenge && (account.challenge_status !== "active" || !accountChallengePlan)) {
           throw Object.assign(new Error("Challenge trading is not active."), { status: 403 })
         }
+        if (accountIsChallenge && accountChallengePlan) {
+          const activeTickets = await client.query(
+            `SELECT COUNT(*) AS count FROM forex_trades
+             WHERE LOWER(participant_email) = LOWER($1) AND status IN ('open', 'pending')`,
+            [participant_email],
+          )
+          if (Number(activeTickets.rows[0]?.count) >= accountChallengePlan.maximumOpenPositions) {
+            throw Object.assign(new Error(`Challenge accounts allow at most ${accountChallengePlan.maximumOpenPositions} open or pending trades.`), { status: 400 })
+          }
+        }
         const margin = calculateChallengeMargin(trade.pair, Number(trade.lotSize), executionPrice, Number(trade.leverage), challengeRates)
         if (!Number.isFinite(margin) || margin <= 0) throw Object.assign(new Error("Invalid margin"), { status: 400 })
         if (account.account_type === "funded") {
@@ -320,11 +342,19 @@ export async function POST(req: NextRequest) {
 
         if (accountIsChallenge && accountChallengePlan) {
           const currentPositions = await client.query(
-            `SELECT pair, direction, lot_size, open_price, open_timestamp FROM forex_trades
+            `SELECT pair, direction, lot_size, open_price, open_timestamp, sl FROM forex_trades
              WHERE LOWER(participant_email) = LOWER($1) AND status = 'open'`,
             [participant_email],
           )
           requireCurrentSession(currentPositions.rows)
+          if (currentPositions.rows.length >= accountChallengePlan.maximumOpenPositions) {
+            throw Object.assign(new Error(`Challenge accounts allow at most ${accountChallengePlan.maximumOpenPositions} open trades.`), { status: 400 })
+          }
+          const stopRisk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), executionPrice, Number(trade.sl), challengeRates)
+          const maximumRisk = accountChallengePlan.startingBalance * accountChallengePlan.maximumRiskPerTradePercent / 100
+          if (stopRisk === null || stopRisk > maximumRisk) {
+            throw Object.assign(new Error(`Challenge risk is capped at ${accountChallengePlan.maximumRiskPerTradePercent}% of starting balance per trade.`), { status: 400 })
+          }
           const currentPnl = getChallengeOpenPositionPnl(currentPositions.rows, challengeRates)
           if (!currentPnl.complete) throw Object.assign(new Error("Current market quotes are unavailable for your open Challenge positions."), { status: 503 })
           const committed = await client.query(
@@ -447,6 +477,14 @@ export async function POST(req: NextRequest) {
           }
           if (Number(trade.leverage) > lockedPlan.leverage) {
             throw Object.assign(new Error(`Challenge leverage is capped at ${lockedPlan.leverage}:1.`), { status: 400 })
+          }
+          const activeTickets = await client.query(
+            `SELECT COUNT(*) AS count FROM forex_trades
+             WHERE LOWER(participant_email) = LOWER($1) AND status IN ('open', 'pending')`,
+            [participant_email],
+          )
+          if (Number(activeTickets.rows[0]?.count) >= lockedPlan.maximumOpenPositions) {
+            throw Object.assign(new Error(`Challenge accounts allow at most ${lockedPlan.maximumOpenPositions} open or pending trades.`), { status: 400 })
           }
         }
         if (account.account_type !== "funded" && (account.account_frozen || account.is_frozen)) {
@@ -844,7 +882,7 @@ export async function PATCH(req: NextRequest) {
     const db = getPool()
     if (!db) return NextResponse.json({ success: false, error: "DB unavailable" }, { status: 500 })
     const accountRuleResult = await db.query(
-      `SELECT account_type, challenge_status, funded_breach_status,
+      `SELECT account_type, challenge_status, challenge_plan_key, funded_breach_status,
               account_balance, funded_amount, funded_initial_balance
        FROM participants WHERE LOWER(email) = LOWER($1) LIMIT 1`,
       [participant_email],
@@ -1147,6 +1185,16 @@ export async function PATCH(req: NextRequest) {
   const validSl = sl === null || sl === undefined || (Number.isFinite(Number(sl)) && (direction === "BUY" ? Number(sl) < entry : Number(sl) > entry))
   const validTp = tp === null || tp === undefined || (Number.isFinite(Number(tp)) && (direction === "BUY" ? Number(tp) > entry : Number(tp) < entry))
   if (!validSl || !validTp) return NextResponse.json({ success: false, error: "Stop loss and take profit must be valid for the trade direction" }, { status: 400 })
+  if (isChallengeAccount) {
+    const plan = getChallengePlan(accountRuleResult.rows[0]?.challenge_plan_key)
+    const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
+    if (!plan || !liveRates) return NextResponse.json({ success: false, error: "Current Challenge rules or market quotes are unavailable." }, { status: 503 })
+    if (sl === null || sl === undefined) return NextResponse.json({ success: false, error: "Challenge trades must keep a stop loss." }, { status: 400 })
+    const risk = calculateChallengeStopRisk(current.rows[0].pair, direction, Number(current.rows[0].lot_size), entry, Number(sl), liveRates)
+    if (risk === null || risk > plan.startingBalance * plan.maximumRiskPerTradePercent / 100) {
+      return NextResponse.json({ success: false, error: `Challenge risk is capped at ${plan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+    }
+  }
   const result = await db.query(
   `UPDATE forex_trades SET sl = $1, tp = $2, trailing_stop_pips = $3, updated_at = NOW()
   WHERE id = $4 AND LOWER(participant_email) = LOWER($5) AND status = 'open'`,
@@ -1224,6 +1272,12 @@ export async function PATCH(req: NextRequest) {
             await client.query("ROLLBACK")
             return NextResponse.json({ success: false, error: "Stop loss or take profit is invalid at the verified fill price." }, { status: 400 })
           }
+          const stopRisk = calculateChallengeStopRisk(pending.pair, pending.direction, Number(pending.lot_size), executionPrice, Number(pending.sl), rates)
+          const maximumRisk = challengePlan.startingBalance * challengePlan.maximumRiskPerTradePercent / 100
+          if (stopRisk === null || stopRisk > maximumRisk) {
+            await client.query("ROLLBACK")
+            return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+          }
           const margin = calculateChallengeMargin(pending.pair, Number(pending.lot_size), executionPrice, Number(pending.leverage), rates)
           if (margin <= 0) throw Object.assign(new Error("A current currency conversion quote is unavailable."), { status: 503 })
           const balanceBefore = Number(participant.account_balance) || 0
@@ -1237,6 +1291,10 @@ export async function PATCH(req: NextRequest) {
             [participant_email],
           )
           requireCurrentSession(openPositionsResult.rows)
+          if (openPositionsResult.rows.length >= challengePlan.maximumOpenPositions) {
+            await client.query("ROLLBACK")
+            return NextResponse.json({ success: false, error: `Challenge accounts allow at most ${challengePlan.maximumOpenPositions} open trades.` }, { status: 400 })
+          }
           const openPnl = getChallengeOpenPositionPnl(openPositionsResult.rows, rates)
           if (!openPnl.complete) {
             await client.query("ROLLBACK")

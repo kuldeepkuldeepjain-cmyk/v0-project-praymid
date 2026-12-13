@@ -2,9 +2,9 @@ import Link from "next/link"
 import { ArrowRight, ChartNoAxesCombined, ChevronDown, Eye, Wallet } from "lucide-react"
 
 const moments = [
-  { icon: Eye, label: "Watch the market", detail: "Follow the moves that matter to you." },
-  { icon: Wallet, label: "Get ready", detail: "Add funds to your normal account when it feels right." },
-  { icon: ChartNoAxesCombined, label: "Make it yours", detail: "Choose if and when to place a trade." },
+  { icon: Eye, label: "Review account terms", detail: "Check fees, available markets, and limits first." },
+  { icon: Wallet, label: "Fund only if appropriate", detail: "Deposits are optional and reviewed before a balance update." },
+  { icon: ChartNoAxesCombined, label: "Choose your next step", detail: "Funding does not place a trade or guarantee a result." },
 ]
 
 export function LandingFundingInvite() {
@@ -12,16 +12,16 @@ export function LandingFundingInvite() {
     <section id="add-funds" aria-labelledby="funding-invite-title" className="elite-funding-invite elite-section-divider scroll-mt-20">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 sm:py-16 lg:grid-cols-[1fr_0.9fr] lg:gap-20 lg:px-10">
         <div className="max-w-xl">
-          <p className="elite-eyebrow">From watching to deciding</p>
+          <p className="elite-eyebrow">Before you fund an account</p>
           <h2 id="funding-invite-title" className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            You&apos;ve watched the moves. Now imagine making one on your terms.
+            Understand the account before you deposit.
           </h2>
           <p className="elite-copy mt-4 text-base">
-            The best moment to start is the one you choose. Set up a normal account, add funds when you feel ready, and explore the market with your next decision firmly in your hands.
+            Review the applicable fees, account rules, and risks before deciding whether to fund a normal account. Deposits are optional; trading can result in losses.
           </p>
           <div className="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <Link href="/participant/register" className="elite-button elite-button-primary">
-              Start with a normal account <ArrowRight aria-hidden="true" />
+            <Link href="#accounts" className="elite-button elite-button-primary">
+              Review account options <ArrowRight aria-hidden="true" />
             </Link>
             <Link href="/participant/login" className="elite-inline-link">
               Already have an account? Sign in <ArrowRight aria-hidden="true" />
@@ -32,12 +32,12 @@ export function LandingFundingInvite() {
           </p>
         </div>
 
-        <div className="elite-funding-flow" aria-label="A glimpse of the normal account journey">
+        <div className="elite-funding-flow" aria-label="Things to consider before funding a normal account">
           <div className="elite-funding-flow-header flex items-center justify-between gap-4">
-            <span className="font-mono text-xs font-semibold tracking-wider uppercase">A glimpse inside</span>
+            <span className="font-mono text-xs font-semibold tracking-wider uppercase">Before you start</span>
             <span className="elite-funding-flow-tag">Normal account</span>
           </div>
-          <p className="elite-funding-flow-lead mt-6 text-balance text-xl font-semibold">The next move stays yours.</p>
+          <p className="elite-funding-flow-lead mt-6 text-balance text-xl font-semibold">A few things to check first.</p>
           <ol className="mt-3 flex flex-col">
             {moments.map(({ icon: Icon, label, detail }) => (
               <li key={label} className="elite-funding-flow-step flex items-start gap-4 py-4">

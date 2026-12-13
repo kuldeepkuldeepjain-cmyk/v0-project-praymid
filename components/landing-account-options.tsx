@@ -1,36 +1,24 @@
 import Link from "next/link"
 import { ArrowRight, Check, Gauge, Shield } from "lucide-react"
 import { DEFAULT_CHALLENGE_PLANS, formatChallengeFee } from "@/lib/challenge-account"
+import { FUNDED_MAX_DRAWDOWN_PERCENT, FUNDED_PLANS, FUNDED_SINGLE_TRADE_DRAWDOWN_PERCENT } from "@/lib/funded-account"
 import { LandingFundedTierSelector } from "@/components/landing-funded-tier-selector"
-
-const fundedAccountTiers = [
-  { balance: 5_000, fee: 50 },
-  { balance: 10_000, fee: 100 },
-  { balance: 25_000, fee: 250 },
-  { balance: 50_000, fee: 500 },
-  { balance: 100_000, fee: 1_000 },
-]
 
 const fundedAccountDetails = [
   {
-    label: "Leverage cap",
-    value: "Up to 100×",
-    detail: "Actual leverage varies by instrument.",
+    label: "Maximum drawdown",
+    value: `${FUNDED_MAX_DRAWDOWN_PERCENT}%`,
+    detail: "Measured against initial funded balance.",
   },
   {
-    label: "Minimum position",
-    value: "0.01 lots",
-    detail: "Smallest allowed position.",
-  },
-  {
-    label: "Minimum order",
-    value: "$3,000",
-    detail: "Minimum order amount.",
+    label: "Single-trade loss limit",
+    value: `${FUNDED_SINGLE_TRADE_DRAWDOWN_PERCENT}%`,
+    detail: "Measured against initial funded balance.",
   },
   {
     label: "Eligible profit share",
-    value: "Up to 90%",
-    detail: "Subject to plan rules and eligibility.",
+    value: "90%",
+    detail: "Of eligible profit above the funded allocation.",
   },
 ]
 
@@ -64,13 +52,8 @@ export function LandingAccountOptions() {
               </div>
             </div>
 
-            <div className="elite-account-leverage">
-              <span>Up to</span>
-              <strong className="font-mono">1,000×</strong>
-              <span>leverage</span>
-            </div>
             <p className="elite-copy text-sm">
-              Actual leverage varies by instrument and account terms.
+              Standard access for trading supported markets. Available features and limits depend on the instrument and account terms shown in your workspace.
             </p>
 
             <ul className="elite-account-feature-list">
@@ -89,7 +72,7 @@ export function LandingAccountOptions() {
               <div className="elite-feature-icon"><Shield aria-hidden="true" /></div>
               <div>
                 <p className="elite-eyebrow">Challenge accounts</p>
-                <p className="elite-copy mt-1 text-sm">Three evaluation sizes</p>
+                <p className="elite-copy mt-1 text-sm">{DEFAULT_CHALLENGE_PLANS.length} evaluation sizes</p>
               </div>
             </div>
 
@@ -110,7 +93,7 @@ export function LandingAccountOptions() {
             </div>
 
             <p className="elite-copy text-sm">
-              Target: {challengeRules.profitTargetPercent}%. Daily loss limit: {challengeRules.dailyLossLimitPercent}%. Max drawdown: {challengeRules.maxDrawdownPercent}%. Minimum trading days: {challengeRules.minimumTradingDays}. Leverage: up to {challengeRules.leverage}:1.
+              Target: {challengeRules.profitTargetPercent}%. Daily loss limit: {challengeRules.dailyLossLimitPercent}%. Max drawdown: {challengeRules.maxDrawdownPercent}%. Minimum trading days: {challengeRules.minimumTradingDays}. Daily credit cap: {challengeRules.dailyProfitCreditPercent}%. Risk per trade: {challengeRules.maximumRiskPerTradePercent}% max with a required stop loss. {challengeRules.maximumOpenPositions} open or pending trades max. Leverage: up to {challengeRules.leverage}:1.
             </p>
             <p className="elite-copy mt-3 text-sm">
               Passing a Challenge automatically activates a Funded account at the same plan size with fresh starting equity. Profits and payouts are not guaranteed.
@@ -128,12 +111,12 @@ export function LandingAccountOptions() {
               <h3 id="funded-accounts-heading" className="mt-3 text-3xl font-semibold tracking-tight text-balance">Choose your capacity. Know the terms.</h3>
             </div>
             <p className="elite-copy max-w-xl text-sm">
-              Five account sizes, each with a clear fee and key details.
+              {FUNDED_PLANS.length} account sizes, each with a clear fee and key details.
             </p>
           </div>
 
           <p className="elite-copy mt-5 text-sm">Choose a size to compare.</p>
-          <LandingFundedTierSelector tiers={fundedAccountTiers} />
+          <LandingFundedTierSelector tiers={FUNDED_PLANS.map((plan) => ({ balance: plan.baseAmount, fee: plan.topUpAmount }))} />
 
           <div className="elite-funded-details-heading mt-8">
             <p className="elite-eyebrow">Funded account details</p>
@@ -142,7 +125,7 @@ export function LandingAccountOptions() {
             </p>
           </div>
 
-          <dl className="elite-funded-details mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="elite-funded-details mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {fundedAccountDetails.map((item) => (
               <div key={item.label} className="elite-funded-detail">
                 <dt>{item.label}</dt>
