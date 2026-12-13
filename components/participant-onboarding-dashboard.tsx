@@ -113,7 +113,8 @@ export function ParticipantOnboardingDashboard({
   const [balancesVisible, setBalancesVisible] = useState(true)
   const money = (value: number) => balancesVisible ? formatDashboardCurrency(value) : "••••••"
   const hasFundedWallet = accountBalance > 0
-  const readinessScore = Math.round(((isVerified ? 1 : 0) + (hasFundedWallet ? 1 : 0) + 1) / 3 * 100)
+  const readinessChecks = [isVerified, hasFundedWallet, accountStatus === "Active"]
+  const readinessScore = Math.round((readinessChecks.filter(Boolean).length / readinessChecks.length) * 100)
   const metrics = [
     { label: t("totalEarnings"), value: money(totalEarnings), detail: t("earningsDetail"), icon: Sparkles, href: "/participant/dashboard/activity" },
     { label: t("executedTrades"), value: formatDashboardCount(tradeCount), detail: t("openTerminal"), icon: ChartCandlestick, href: "/participant/dashboard?view=terminal" },
@@ -147,9 +148,9 @@ export function ParticipantOnboardingDashboard({
         <Card className="participant-command-wallet">
           <CardHeader>
             <div className="flex flex-col gap-1">
-              <p className="participant-command-label">ACCOUNT OVERVIEW / USD</p>
+              <p className="participant-command-label">ACCOUNT OVERVIEW / USDT</p>
               <CardTitle className="flex items-center gap-2 text-lg font-semibold text-foreground">
-                <Wallet className="size-5 text-primary" aria-hidden="true" /> {t("availableBalance")}
+                <Wallet className="size-5 text-primary" aria-hidden="true" /> {t("usdtWallet")}
               </CardTitle>
             </div>
             <CardAction>
@@ -163,8 +164,8 @@ export function ParticipantOnboardingDashboard({
               <p className="participant-command-balance font-mono" aria-label={balancesVisible ? t("accountBalance", { value: formatDashboardCurrency(accountBalance) }) : t("hiddenBalance")}>{money(accountBalance)}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{t(accountType === "Funded" ? "fundedAccount" : "standardAccount")}</Badge>
-                <span className="text-xs text-muted-foreground">{t("usdtWallet")}</span>
               </div>
+              {accountType === "Funded" && <p className="mt-3 text-sm leading-6 text-muted-foreground">{t("fundedCapitalNote")}</p>}
               {balanceResetReason && <p role="status" className="mt-4 text-pretty text-sm leading-6 text-muted-foreground">{balanceResetReason}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -186,10 +187,10 @@ export function ParticipantOnboardingDashboard({
 
       {accountStatus === "Active" && <ParticipantTradePlanningDesk balance={accountBalance} visible={balancesVisible} onAddFunds={onAddFunds} onExploreTerminal={onExploreTerminal} />}
 
-      <section aria-label={t("performance")} className="flex flex-col gap-3">
+      <section aria-label={t("activityOverview")} className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-foreground">{t("performance")}</h2>
-          <Button type="button" variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label={`${t("refresh")} ${t("performance")}`}>
+          <h2 className="text-sm font-semibold text-foreground">{t("activityOverview")}</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={onRefresh} disabled={isRefreshing} aria-label={`${t("refresh")} ${t("activityOverview")}`}>
             <RefreshCw data-icon="inline-start" className={isRefreshing ? "animate-spin" : undefined} aria-hidden="true" />
             {t("refresh")}
           </Button>
@@ -259,15 +260,14 @@ export function ParticipantOnboardingDashboard({
               <Separator />
               <button type="button" onClick={onAddFunds} className="participant-command-check text-left">
                 {hasFundedWallet ? <CheckCircle2 className="size-4 text-primary" aria-hidden="true" /> : <Wallet className="size-4 text-muted-foreground" aria-hidden="true" />}
-                <span><strong>{t("tradingCapital")}</strong><small>{t(hasFundedWallet ? "walletFunded" : "addWhenReady")}</small></span>
+                <span><strong>{t("availableBalance")}</strong><small>{t(hasFundedWallet ? "walletFunded" : "addWhenReady")}</small></span>
                 <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </button>
               <Separator />
-              <button type="button" onClick={onExploreTerminal} className="participant-command-check text-left">
-                <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
-                <span><strong>{t("tradingWorkspace")}</strong><small>{t("terminalAvailable")}</small></span>
-                <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
-              </button>
+              <div className="participant-command-check">
+                {accountStatus === "Active" ? <CheckCircle2 className="size-4 text-primary" aria-hidden="true" /> : <ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />}
+                <span><strong>{t("accountStatusLabel")}</strong><small>{t(accountStatus === "Active" ? "active" : accountStatus === "Frozen" ? "frozen" : "breached")}</small></span>
+              </div>
             </div>
           </CardContent>
         </Card>
