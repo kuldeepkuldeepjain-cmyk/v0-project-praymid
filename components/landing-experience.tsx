@@ -17,6 +17,8 @@ import { LandingFundingInvite } from "@/components/landing-funding-invite"
 import { LandingHeader } from "@/components/landing-header"
 import { LandingPayoutRecords } from "@/components/landing-payout-records"
 import { MarketPreview } from "@/components/landing-market-preview"
+import { DEFAULT_CHALLENGE_PLANS } from "@/lib/challenge-account"
+import { FUNDED_PLANS } from "@/lib/funded-account"
 
 const features = [
   {
@@ -82,12 +84,12 @@ const faqs = [
   {
     question: "How much leverage is available?",
     answer:
-      "Normal accounts offer up to 1,000:1. Challenge leverage varies by plan. Instrument limits apply.",
+      "Challenge plans currently allow up to 20:1 leverage. Leverage for other account types depends on the instrument and the terms shown in your workspace; review those limits before trading.",
   },
   {
     question: "Where can I review payout records?",
     answer:
-      "See your payout amount, status, payment method, and transaction reference if available. Terms apply.",
+      "The landing page shows aggregate payout totals. Sign in to review your own request status and available transaction details; payout eligibility and terms apply.",
   },
   {
     question: "Are the market prices shown live?",
@@ -144,8 +146,8 @@ export default function LandingExperience() {
                 <span className="inline-flex items-center gap-2"><Lock className="elite-brand-text size-4" aria-hidden="true" /> Secure account access</span>
               </div>
               <dl className="elite-hero-proof mt-6" aria-label="EliteFund program overview">
-                <div><dt>Challenge plans</dt><dd>3 sizes</dd></div>
-                <div><dt>Funded capacities</dt><dd>5 options</dd></div>
+                <div><dt>Challenge plans</dt><dd>{DEFAULT_CHALLENGE_PLANS.length} sizes</dd></div>
+                <div><dt>Funded capacities</dt><dd>{FUNDED_PLANS.length} options</dd></div>
                 <div><dt>Market access</dt><dd>Forex · Metals · Digital</dd></div>
               </dl>
             </div>
