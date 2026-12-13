@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
         }
 
         const participantResult = await client.query(
-          `SELECT account_balance, account_type, funded_amount, funded_initial_balance, funded_breach_status,
+          `SELECT account_balance, bonus_balance, account_type, funded_amount, funded_initial_balance, funded_breach_status,
                   funded_breach_at, challenge_status, challenge_failed_at
            FROM participants WHERE id = $1 FOR UPDATE`,
           [payment.participant_id],
@@ -199,6 +199,13 @@ export async function POST(req: NextRequest) {
         if (!participant) throw new Error("TOPUP_PARTICIPANT_MISSING")
         if (participant.account_type === "challenge" && !["funded_tier", "funded_restart", "normal_restart"].includes(payment.payment_method)) {
           throw new Error("TOPUP_CHALLENGE_ACCOUNT")
+        }
+        if (participant.account_type === "challenge" && payment.payment_method === "funded_tier"
+          && ((participant.challenge_status || "not_started") !== "not_started"
+            || participant.account_balance == null
+            || Number(participant.account_balance) !== 0
+            || Number(participant.bonus_balance || 0) !== 0)) {
+          throw new Error("TOPUP_CHALLENGE_SWITCH_NOT_ELIGIBLE")
         }
 
         const depositAmount = Number(payment.amount)
@@ -386,6 +393,7 @@ export async function POST(req: NextRequest) {
         TOPUP_ALREADY_PROCESSED: { message: "Request already processed", status: 409 },
         TOPUP_PARTICIPANT_MISSING: { message: "Participant not found", status: 404 },
         TOPUP_CHALLENGE_ACCOUNT: { message: "Challenge accounts cannot receive standard wallet top-ups.", status: 403 },
+        TOPUP_CHALLENGE_SWITCH_NOT_ELIGIBLE: { message: "This Challenge has started or its balances are no longer clear. Reject the Funded plan request.", status: 409 },
         TOPUP_INVALID_AMOUNT: { message: "Invalid top-up amount", status: 400 },
         TOPUP_INVALID_FUNDED_TIER: { message: "The payment does not match a valid Funded plan fee.", status: 400 },
         TOPUP_RESTART_REQUIRED: { message: "This account is breached. A new funded, challenge, or normal account payment is required.", status: 409 },

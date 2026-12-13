@@ -143,15 +143,23 @@ export async function POST(request: NextRequest) {
 
     const submission = await withTransaction(async (client) => {
       const { rows: [account] } = await client.query(
-        "SELECT account_type, funded_breach_status, funded_breach_at, challenge_status, challenge_failed_at FROM participants WHERE id = $1 FOR UPDATE",
+        "SELECT account_type, account_balance, bonus_balance, funded_breach_status, funded_breach_at, challenge_status, challenge_failed_at FROM participants WHERE id = $1 FOR UPDATE",
         [participant.id],
       )
       if (!account) return { error: "User not found", status: 404 }
       const breach = getAccountBreach(account)
       const isFundedRestart = Boolean(breach)
       const isPlanPayment = requestedFundingMode === "funded"
+      const canSwitchUnstartedChallenge = account.account_type === "challenge"
+        && (account.challenge_status || "not_started") === "not_started"
+        && account.account_balance != null
+        && Number(account.account_balance) === 0
+        && Number(account.bonus_balance || 0) === 0
       if (account.account_type === "challenge" && !breach && !isPlanPayment) {
         return { error: "Active Challenge accounts cannot receive wallet deposits.", status: 409 }
+      }
+      if (account.account_type === "challenge" && !breach && isPlanPayment && !canSwitchUnstartedChallenge) {
+        return { error: "A Challenge can switch to Funded only before it starts and while available and bonus balances are both $0.00.", status: 409 }
       }
       const paymentMethod = breach ? isPlanPayment ? "funded_restart" : "normal_restart" : isPlanPayment ? "funded_tier" : network === "INR" ? "inr_bank" : "crypto"
       if (breach) {
@@ -164,7 +172,7 @@ export async function POST(request: NextRequest) {
         if (pending.rowCount) return { error: "Your replacement payment is already under review. Wait for its review before sending another.", status: 409 }
       }
       if (isPlanPayment && !breach) {
-        const canReplaceFundedTier = account.account_type === "funded"
+        const canReplaceFundedTier = account.account_type === "funded" || canSwitchUnstartedChallenge
         const existingPlan = await client.query(
           `SELECT 1 FROM topup_requests
            WHERE participant_id = $1 AND payment_method = $2

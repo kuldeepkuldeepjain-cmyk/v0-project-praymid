@@ -17,6 +17,7 @@ type ConversionTarget = "challenge" | "funded"
 
 type DashboardChallengeOfferProps = {
   accountType: string
+  challengeStatus?: string | null
   balance: number
   bonusBalance: number
   onConverted: (account: Record<string, unknown>) => void
@@ -24,7 +25,7 @@ type DashboardChallengeOfferProps = {
   onOpenFundedPlans: () => void
 }
 
-export function DashboardChallengeOffer({ accountType, balance, bonusBalance, onConverted, onFundedConverted, onOpenFundedPlans }: DashboardChallengeOfferProps) {
+export function DashboardChallengeOffer({ accountType, challengeStatus, balance, bonusBalance, onConverted, onFundedConverted, onOpenFundedPlans }: DashboardChallengeOfferProps) {
   const isChallenge = accountType === "challenge" || accountType === "challengeaccount"
   const isFunded = accountType === "funded" || accountType === "fundedaccount" || accountType === "fundingtier"
   const [selectedPath, setSelectedPath] = useState<ConversionTarget>(isChallenge ? "challenge" : "funded")
@@ -32,6 +33,8 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
   const canConvert = balance === 0 && bonusBalance === 0
+  const canSwitchChallengeToFunded = isChallenge && (challengeStatus ?? "not_started") === "not_started" && canConvert
+  const fundedSwitchBlocked = selectedPath === "funded" && isChallenge && !canSwitchChallengeToFunded
   const entryChallenge = DEFAULT_CHALLENGE_PLANS[0]
   const entryFunded = FUNDED_PLANS[0]
   const currentAccountLabel = isChallenge ? "Challenge" : isFunded ? "Funded" : "Normal"
@@ -58,7 +61,11 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
   }
 
   function handlePrimaryAction() {
-    if (selectedPath === "funded" && (isChallenge || isFunded)) {
+    if (selectedPath === "funded" && isChallenge) {
+      if (canSwitchChallengeToFunded) onOpenFundedPlans()
+      return
+    }
+    if (selectedPath === "funded" && isFunded) {
       onOpenFundedPlans()
       return
     }
@@ -126,7 +133,7 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
             {selectedIsCurrent && selectedPath === "challenge" ? (
               <Button asChild><Link href="/participant/dashboard/challenge">Open Challenge <ArrowRight data-icon="inline-end" /></Link></Button>
             ) : (
-              <Button type="button" onClick={handlePrimaryAction} disabled={requiresClearBalances && !canConvert} aria-describedby={requiresClearBalances && !canConvert ? "account-conversion-requirement" : undefined}>
+              <Button type="button" onClick={handlePrimaryAction} disabled={(requiresClearBalances && !canConvert) || fundedSwitchBlocked} aria-describedby={(requiresClearBalances && !canConvert) || fundedSwitchBlocked ? "account-conversion-requirement" : undefined}>
                 {selectedPath === "funded" && isFunded ? "Choose another Funded tier" : `Continue to ${selectedPath === "challenge" ? "Challenge" : "Funded plans"}`} <ArrowRight data-icon="inline-end" />
               </Button>
             )}
@@ -136,10 +143,14 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
       </div>
 
       <p id="account-conversion-requirement" className="border-t border-[color:var(--terminal-graphite-border)] px-4 py-3 text-xs leading-5 text-[color:var(--terminal-graphite-muted)] sm:px-6">
-        {requiresClearBalances
-          ? canConvert
-            ? "Ready to switch. Your available and bonus balances are both clear. Open orders and pending deposits or payouts must also be cleared."
-            : `Switching is locked until your available balance ($${balance.toFixed(2)}) and bonus balance ($${bonusBalance.toFixed(2)}) are both $0.00.`
+        {fundedSwitchBlocked
+          ? (challengeStatus ?? "not_started") !== "not_started"
+            ? "Funded plan switching is available before your Challenge starts."
+            : `A Challenge can switch to Funded before it starts only when available and bonus balances are both $0.00. Current balances: $${balance.toFixed(2)} and $${bonusBalance.toFixed(2)}.`
+          : requiresClearBalances
+            ? canConvert
+              ? "Ready to switch. Your available and bonus balances are both clear. Open orders and pending deposits or payouts must also be cleared."
+              : `Switching is locked until your available balance ($${balance.toFixed(2)}) and bonus balance ($${bonusBalance.toFixed(2)}) are both $0.00.`
           : selectedIsCurrent && selectedPath === "funded"
             ? "Choose any Funded tier. After approval, it replaces your current funded balance and capacity."
             : selectedIsCurrent
