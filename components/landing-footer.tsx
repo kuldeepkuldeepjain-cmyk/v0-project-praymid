@@ -48,7 +48,7 @@ export function LandingFooter() {
         </div>
         <div className="flex flex-col gap-3 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <p className="elite-muted">© 2026 Elite Fund. All rights reserved.</p>
+            <p className="elite-muted">© 2025 Elite Fund. All rights reserved.</p>
             <p className="elite-muted">Platform previews are illustrative and may not reflect live market conditions.</p>
           </div>
           <Link href="#platform" className="elite-back-to-top">

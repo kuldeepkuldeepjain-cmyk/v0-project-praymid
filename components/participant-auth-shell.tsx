@@ -42,7 +42,7 @@ export function ParticipantAuthShell({ children, mode }: { children: ReactNode; 
         <section className="flex min-w-0 flex-1 flex-col items-center px-4 py-7 sm:px-8 sm:py-10 lg:border-l lg:border-border lg:px-12" aria-label={mode === "login" ? "Sign in" : "Registration"}>
           <div className="auth-form-panel flex w-full max-w-md flex-col gap-6">{children}</div>
           <footer className="flex w-full max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-8 text-sm text-muted-foreground">
-            <span>© {new Date().getFullYear()} EliteFund</span><Link href="/terms" className="min-h-11 content-center hover:text-foreground">Terms & risk disclosures</Link>
+            <span>© 2025 EliteFund</span><Link href="/terms" className="min-h-11 content-center hover:text-foreground">Terms & risk disclosures</Link>
           </footer>
         </section>
       </main>
