@@ -83,15 +83,15 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
       </header>
 
       <div className="flex flex-col gap-4 p-4 sm:p-6">
-        <ToggleGroup type="single" value={selectedPath} onValueChange={(value) => value && setSelectedPath(value as ConversionTarget)} variant="outline" className="grid w-full grid-cols-2 gap-3" aria-label="Compare account types">
-          <ToggleGroupItem value="funded" aria-label="Show Funded account information" className="h-auto min-h-16 justify-start gap-3 rounded-xl border-[color:color-mix(in_srgb,var(--brand-primary)_45%,var(--terminal-graphite-border))] bg-[color:color-mix(in_srgb,var(--brand-primary)_8%,var(--terminal-graphite-surface))] px-4 py-3 data-[state=on]:border-[color:var(--brand-primary)] data-[state=on]:bg-[color:color-mix(in_srgb,var(--brand-primary)_18%,var(--terminal-graphite-surface))]">
-            <CircleDollarSign aria-hidden="true" className="text-[color:var(--brand-primary)]" />
-            <span className="flex flex-1 flex-col items-start gap-1 text-left leading-tight"><strong>Funded account</strong><small className="font-normal text-muted-foreground">No evaluation required</small></span>
-            <span className="rounded-full bg-[color:var(--brand-primary)] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--brand-primary-foreground)]">Featured</span>
+        <ToggleGroup type="single" value={selectedPath} onValueChange={(value) => value && setSelectedPath(value as ConversionTarget)} variant="outline" className="grid w-full grid-cols-1 gap-2 md:grid-cols-2 md:gap-3" aria-label="Compare account types">
+          <ToggleGroupItem value="funded" aria-label="Show Funded account information" className="h-auto min-h-16 min-w-0 justify-start gap-3 rounded-xl border-[color:color-mix(in_srgb,var(--brand-primary)_45%,var(--terminal-graphite-border))] bg-[color:color-mix(in_srgb,var(--brand-primary)_8%,var(--terminal-graphite-surface))] px-3 py-3 data-[state=on]:border-[color:var(--brand-primary)] data-[state=on]:bg-[color:color-mix(in_srgb,var(--brand-primary)_18%,var(--terminal-graphite-surface))] sm:px-4">
+            <CircleDollarSign aria-hidden="true" className="shrink-0 text-[color:var(--brand-primary)]" />
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left leading-tight"><strong className="break-words">Funded account</strong><small className="text-left font-normal text-muted-foreground">No evaluation required</small></span>
+            <span className="ml-auto shrink-0 rounded-full bg-[color:var(--brand-primary)] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--brand-primary-foreground)]">Featured</span>
           </ToggleGroupItem>
-          <ToggleGroupItem value="challenge" aria-label="Show Challenge account information" className="h-auto min-h-16 justify-start gap-3 rounded-xl px-4 py-3">
-            <Target aria-hidden="true" />
-            <span className="flex flex-col items-start text-left leading-tight"><strong>Challenge account</strong><small className="font-normal text-muted-foreground">Pass an evaluation</small></span>
+          <ToggleGroupItem value="challenge" aria-label="Show Challenge account information" className="h-auto min-h-16 min-w-0 justify-start gap-3 rounded-xl px-3 py-3 sm:px-4">
+            <Target aria-hidden="true" className="shrink-0" />
+            <span className="flex min-w-0 flex-1 flex-col items-start text-left leading-tight"><strong className="break-words">Challenge account</strong><small className="text-left font-normal text-muted-foreground">Pass an evaluation</small></span>
           </ToggleGroupItem>
         </ToggleGroup>
 
