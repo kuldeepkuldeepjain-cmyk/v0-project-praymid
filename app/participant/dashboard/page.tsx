@@ -1715,6 +1715,7 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     <DashboardChallengeOffer
       accountType={normalizedAccountType}
       challengeStatus={participantData.challenge_status}
+      challengeFailedAt={participantData.challenge_failed_at}
       balance={walletBalance}
       bonusBalance={Number(participantData.bonus_balance) || 0}
       onConverted={(account) => {

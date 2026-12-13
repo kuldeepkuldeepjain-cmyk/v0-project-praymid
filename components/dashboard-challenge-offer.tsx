@@ -18,6 +18,7 @@ type ConversionTarget = "challenge" | "funded"
 type DashboardChallengeOfferProps = {
   accountType: string
   challengeStatus?: string | null
+  challengeFailedAt?: string | null
   balance: number
   bonusBalance: number
   onConverted: (account: Record<string, unknown>) => void
@@ -25,7 +26,7 @@ type DashboardChallengeOfferProps = {
   onOpenFundedPlans: () => void
 }
 
-export function DashboardChallengeOffer({ accountType, challengeStatus, balance, bonusBalance, onConverted, onFundedConverted, onOpenFundedPlans }: DashboardChallengeOfferProps) {
+export function DashboardChallengeOffer({ accountType, challengeStatus, challengeFailedAt, balance, bonusBalance, onConverted, onFundedConverted, onOpenFundedPlans }: DashboardChallengeOfferProps) {
   const isChallenge = accountType === "challenge" || accountType === "challengeaccount"
   const isFunded = accountType === "funded" || accountType === "fundedaccount" || accountType === "fundingtier"
   const [selectedPath, setSelectedPath] = useState<ConversionTarget>(isChallenge ? "challenge" : "funded")
@@ -33,7 +34,8 @@ export function DashboardChallengeOffer({ accountType, challengeStatus, balance,
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState("")
   const canConvert = balance === 0 && bonusBalance === 0
-  const canSwitchChallengeToFunded = isChallenge && (challengeStatus ?? "not_started") === "not_started" && canConvert
+  const canRestartChallengeAsFunded = isChallenge && (challengeStatus === "failed" || Boolean(challengeFailedAt))
+  const canSwitchChallengeToFunded = isChallenge && (canRestartChallengeAsFunded || ((challengeStatus ?? "not_started") === "not_started" && canConvert))
   const fundedSwitchBlocked = selectedPath === "funded" && isChallenge && !canSwitchChallengeToFunded
   const entryChallenge = DEFAULT_CHALLENGE_PLANS[0]
   const entryFunded = FUNDED_PLANS[0]
@@ -82,7 +84,7 @@ export function DashboardChallengeOffer({ accountType, challengeStatus, balance,
         <div className="flex min-w-0 flex-col gap-2">
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[color:var(--brand-primary)]"><Sparkles aria-hidden="true" /> Choose your trading account</p>
           <h2 id="account-paths-title" className="text-balance text-xl font-bold tracking-tight sm:text-2xl">Go straight to Funded, or start with a Challenge.</h2>
-          <p className="max-w-3xl text-sm leading-6 text-[color:var(--terminal-graphite-muted)]">Compare account types, review the entry cost and rules, then choose what fits your trading plan. Keep using your Normal account until you decide to switch.</p>
+          <p className="max-w-3xl text-sm leading-6 text-[color:var(--terminal-graphite-muted)]">{isChallenge ? canRestartChallengeAsFunded ? "Your Challenge has failed. Choose a Funded restart plan to switch accounts after payment approval." : "You can switch to a Funded plan before your Challenge starts, as long as your available and bonus balances are both $0.00. The switch takes effect after payment approval." : isFunded ? "Compare Funded capacities and rules. Choose a tier to submit a plan payment for approval." : "Compare account types, review the entry cost and rules, then choose what fits your trading plan. Keep using your Normal account until you decide to switch."}</p>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--brand-primary)_45%,var(--terminal-graphite-border))] bg-[color:color-mix(in_srgb,var(--brand-primary)_10%,transparent)] px-3 py-1.5 text-xs font-bold text-[color:var(--brand-primary)]">
           <ShieldCheck aria-hidden="true" /> Current: {currentAccountLabel}
@@ -112,7 +114,13 @@ export function DashboardChallengeOffer({ accountType, challengeStatus, balance,
               <p className="max-w-2xl text-sm leading-6 text-[color:var(--terminal-graphite-muted)]">
                 {selectedPath === "challenge"
                   ? "Prove your strategy in a simulated evaluation. Meet the trading target while staying inside the daily loss and drawdown rules."
-                  : "Skip the evaluation. Choose a funded capacity, submit the one-time plan payment, and activate the account after approval."}
+                  : isChallenge
+                    ? canRestartChallengeAsFunded
+                      ? "Your Challenge has failed. Submit a Funded restart payment; your account changes to Funded after approval."
+                      : canSwitchChallengeToFunded
+                        ? "Your Challenge has not started and both balances are clear. Choose a funded capacity and submit its one-time plan payment; your account switches after approval."
+                        : "A Funded switch is available only before your Challenge starts and when both balances are $0.00."
+                    : "Skip the evaluation. Choose a funded capacity, submit the one-time plan payment, and activate the account after approval."}
               </p>
             </div>
 
@@ -145,8 +153,12 @@ export function DashboardChallengeOffer({ accountType, challengeStatus, balance,
       <p id="account-conversion-requirement" className="border-t border-[color:var(--terminal-graphite-border)] px-4 py-3 text-xs leading-5 text-[color:var(--terminal-graphite-muted)] sm:px-6">
         {fundedSwitchBlocked
           ? (challengeStatus ?? "not_started") !== "not_started"
-            ? "Funded plan switching is available before your Challenge starts."
-            : `A Challenge can switch to Funded before it starts only when available and bonus balances are both $0.00. Current balances: $${balance.toFixed(2)} and $${bonusBalance.toFixed(2)}.`
+            ? "Your Challenge has started, so switching to Funded is no longer available."
+            : `Your Challenge has not started, but switching requires $0.00 available and $0.00 bonus balance. Current balances: $${balance.toFixed(2)} available and $${bonusBalance.toFixed(2)} bonus.`
+          : isChallenge && selectedPath === "funded"
+            ? canRestartChallengeAsFunded
+              ? "Your failed Challenge can restart as Funded. Submit the restart payment; the account changes after approval."
+              : "Both balances are $0.00 and your Challenge has not started. Choose a funded capacity and submit payment; your account switches after approval."
           : requiresClearBalances
             ? canConvert
               ? "Ready to switch. Your available and bonus balances are both clear. Open orders and pending deposits or payouts must also be cleared."
