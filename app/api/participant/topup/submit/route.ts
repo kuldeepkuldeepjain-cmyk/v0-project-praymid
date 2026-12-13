@@ -164,14 +164,17 @@ export async function POST(request: NextRequest) {
         if (pending.rowCount) return { error: "Your replacement payment is already under review. Wait for its review before sending another.", status: 409 }
       }
       if (isPlanPayment && !breach) {
+        const canReplaceFundedTier = account.account_type === "funded"
         const existingPlan = await client.query(
-          `SELECT 1 FROM topup_requests t JOIN participants p ON p.id = t.participant_id
-           WHERE t.participant_id = $1 AND t.payment_method = $2
-             AND ($2 <> 'funded_restart' OR (LOWER(t.status) IN ('pending', 'pending_collection', 'processing')
-               AND (p.funded_breach_at IS NULL OR t.created_at >= p.funded_breach_at))) LIMIT 1`,
-          [participant.id, paymentMethod],
+          `SELECT 1 FROM topup_requests
+           WHERE participant_id = $1 AND payment_method = $2
+             AND ($3::boolean = FALSE OR LOWER(status) IN ('pending', 'pending_collection', 'processing'))
+           LIMIT 1`,
+          [participant.id, paymentMethod, canReplaceFundedTier],
         )
-        if (existingPlan.rowCount) return { error: isFundedRestart ? "Your restart payment is already under review." : "An Instant Funded plan has already been used for this account.", status: 409 }
+        if (existingPlan.rowCount) return { error: canReplaceFundedTier
+          ? "A Funded tier payment is already under review. Wait for its decision before submitting another."
+          : "An Instant Funded plan has already been used for this account.", status: 409 }
       }
       await client.query("SELECT pg_advisory_xact_lock(hashtextextended(LOWER($1::text), 0))", [normalizedTransactionHash])
       const duplicate = await client.query("SELECT 1 FROM topup_requests WHERE LOWER(transaction_id) = LOWER($1) LIMIT 1", [normalizedTransactionHash])

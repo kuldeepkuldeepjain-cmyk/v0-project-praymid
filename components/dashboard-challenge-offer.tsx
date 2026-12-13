@@ -58,7 +58,7 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
   }
 
   function handlePrimaryAction() {
-    if (selectedPath === "funded" && isChallenge) {
+    if (selectedPath === "funded" && (isChallenge || isFunded)) {
       onOpenFundedPlans()
       return
     }
@@ -123,11 +123,11 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
               <span className="flex items-baseline gap-2">{selectedPath === "challenge" && entryChallenge.originalFee && <del className="font-mono text-sm text-[color:var(--terminal-graphite-muted)]">{formatChallengeFee(entryChallenge.originalFee)}</del>}<strong className="font-mono text-2xl text-[color:var(--brand-primary)]">{selectedPath === "challenge" ? formatChallengeFee(entryChallenge.fee) : `$${entryFunded.topUpAmount}`}</strong></span>
               <span className="block text-xs text-[color:var(--terminal-graphite-muted)]">{selectedPath === "challenge" ? `$${entryChallenge.startingBalance.toLocaleString("en-US")} virtual balance` : `$${entryFunded.baseAmount.toLocaleString("en-US")} funded capacity`}</span>
             </div>
-            {selectedIsCurrent ? (
-              selectedPath === "challenge" ? <Button asChild><Link href="/participant/dashboard/challenge">Open Challenge <ArrowRight data-icon="inline-end" /></Link></Button> : <Button type="button" disabled>Current account</Button>
+            {selectedIsCurrent && selectedPath === "challenge" ? (
+              <Button asChild><Link href="/participant/dashboard/challenge">Open Challenge <ArrowRight data-icon="inline-end" /></Link></Button>
             ) : (
               <Button type="button" onClick={handlePrimaryAction} disabled={requiresClearBalances && !canConvert} aria-describedby={requiresClearBalances && !canConvert ? "account-conversion-requirement" : undefined}>
-                Continue to {selectedPath === "challenge" ? "Challenge" : "Funded plans"} <ArrowRight data-icon="inline-end" />
+                {selectedPath === "funded" && isFunded ? "Choose another Funded tier" : `Continue to ${selectedPath === "challenge" ? "Challenge" : "Funded plans"}`} <ArrowRight data-icon="inline-end" />
               </Button>
             )}
             <Button asChild variant="ghost"><Link href={`/participant/dashboard/plans?category=${selectedPath}`}>View {selectedPath === "challenge" ? "rules" : "plans"}</Link></Button>
@@ -140,9 +140,11 @@ export function DashboardChallengeOffer({ accountType, balance, bonusBalance, on
           ? canConvert
             ? "Ready to switch. Your available and bonus balances are both clear. Open orders and pending deposits or payouts must also be cleared."
             : `Switching is locked until your available balance ($${balance.toFixed(2)}) and bonus balance ($${bonusBalance.toFixed(2)}) are both $0.00.`
-          : selectedIsCurrent
-            ? `You are viewing your current ${currentAccountLabel} account.`
-            : "Choose a funded capacity and submit its plan payment. Your Funded account activates after approval."}
+          : selectedIsCurrent && selectedPath === "funded"
+            ? "Choose any Funded tier. After approval, it replaces your current funded balance and capacity."
+            : selectedIsCurrent
+              ? `You are viewing your current ${currentAccountLabel} account.`
+              : "Choose a funded capacity and submit its plan payment. Your Funded account activates after approval."}
       </p>
 
       <AlertDialog open={conversionTarget !== null} onOpenChange={(open) => { if (!open && !isSubmitting) { setConversionTarget(null); setError("") } }}>

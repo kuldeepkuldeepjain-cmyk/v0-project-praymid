@@ -216,22 +216,24 @@ export async function POST(req: NextRequest) {
         if (isRestart && !isCurrentBreachPayment(participant, payment.created_at)) throw new Error("TOPUP_STALE_RESTART")
 
         const isChallengeUpgrade = participant.account_type === "challenge" && payment.payment_method === "funded_tier"
+        const isFundedTierReplacement = isFundedAccount && payment.payment_method === "funded_tier"
         const isInitialFundedTopUp = payment.payment_method === "funded_tier"
           && (isChallengeUpgrade || (isFundedAccount && !Number(participant.funded_initial_balance || 0) && Number(participant.account_balance || 0) <= 0))
-        const startsFundedPlan = isInitialFundedTopUp || isFundedRestart
+        const startsFundedPlan = isInitialFundedTopUp || isFundedRestart || isFundedTierReplacement
         const fundedPlan = FUNDED_PLANS.find((plan) => plan.topUpAmount === requestedFundingAmount)
         if (startsFundedPlan && !fundedPlan) throw new Error("TOPUP_INVALID_FUNDED_TIER")
 
         const creditedAmount = startsFundedPlan ? fundedPlan!.baseAmount : requestedFundingAmount
-        const newBalance = isChallengeUpgrade || isRestart ? creditedAmount : Number(participant.account_balance || 0) + creditedAmount
+        const replacesAccountBalance = isChallengeUpgrade || isRestart || isFundedTierReplacement
+        const newBalance = replacesAccountBalance ? creditedAmount : Number(participant.account_balance || 0) + creditedAmount
         const fundedBaseAmount = startsFundedPlan ? creditedAmount : getFundedBaseAmount(newBalance, participant.funded_amount)
 
-        if (isRestart) {
+        if (isRestart || isFundedTierReplacement) {
           await client.query(
-            `UPDATE forex_trades SET status = 'cancelled', close_reason = 'account_breach',
+            `UPDATE forex_trades SET status = 'cancelled', close_reason = CASE WHEN $2 THEN 'account_breach' ELSE 'manual' END,
                close_time = COALESCE(close_time, NOW()::text), updated_at = NOW()
              WHERE LOWER(participant_email) = LOWER($1) AND status IN ('open', 'pending')`,
-            [payment.participant_email],
+            [payment.participant_email, isRestart],
           )
           await client.query(
             `UPDATE predictions SET status = 'settled', result = 'cancelled', profit_loss = 0, closed_at = NOW()
@@ -260,9 +262,9 @@ export async function POST(req: NextRequest) {
                  challenge_status = CASE WHEN $5 THEN 'switched_to_funded' ELSE challenge_status END,
                  funded_initial_balance = CASE WHEN $3 THEN $1 ELSE funded_initial_balance END,
                  funded_amount = CASE WHEN $3 THEN $4 ELSE funded_amount END,
-                 funded_breach_at = CASE WHEN $6 THEN NULL ELSE funded_breach_at END,
-                 funded_breach_balance = CASE WHEN $6 THEN NULL ELSE funded_breach_balance END,
-                 funded_breach_equity = CASE WHEN $6 THEN NULL ELSE funded_breach_equity END,
+                 funded_breach_at = CASE WHEN $3 THEN NULL ELSE funded_breach_at END,
+                 funded_breach_balance = CASE WHEN $3 THEN NULL ELSE funded_breach_balance END,
+                 funded_breach_equity = CASE WHEN $3 THEN NULL ELSE funded_breach_equity END,
                  account_frozen = CASE WHEN $6 THEN account_frozen ELSE false END,
                  is_frozen = CASE WHEN $6 THEN is_frozen ELSE false END,
                  status = CASE WHEN $6 THEN status ELSE 'active' END,
@@ -325,6 +327,7 @@ export async function POST(req: NextRequest) {
           creditedAmount,
           promoBonusAmount,
           isFundedAccount: isFundedRestart || (!isNormalRestart && (isFundedAccount || isChallengeUpgrade)),
+          isFundedTierReplacement,
           accountRevived: isRestart,
           referrerEmail,
         }
@@ -343,9 +346,11 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: approval.isFundedAccount
-          ? `Top-up approved and $${approval.creditedAmount.toLocaleString()} funded balance credited${approval.accountRevived ? "; account is live again" : ""}`
-          : "Top-up approved and wallet credited",
+        message: approval.isFundedTierReplacement
+          ? `Funded tier replaced and $${approval.creditedAmount.toLocaleString()} funded balance activated.`
+          : approval.isFundedAccount
+            ? `Top-up approved and $${approval.creditedAmount.toLocaleString()} funded balance credited${approval.accountRevived ? "; account is live again" : ""}`
+            : "Top-up approved and wallet credited",
         newBalance: approval.newBalance,
         creditedAmount: approval.creditedAmount,
         promoBonusAmount: approval.promoBonusAmount,
