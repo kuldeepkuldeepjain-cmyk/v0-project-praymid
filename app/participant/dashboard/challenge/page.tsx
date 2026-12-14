@@ -87,7 +87,7 @@ function ChallengeContent() {
   const configuredInrRate = Number(paymentSettings?.usdt_inr_rate)
   const inrRate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 104
   const inrAmount = Number((plan.fee * inrRate).toFixed(2))
-  const upiId = typeof paymentSettings?.inr_upi_id === "string" ? paymentSettings.inr_upi_id : "elitefun@slc"
+  const upiId = typeof paymentSettings?.inr_upi_id === "string" ? paymentSettings.inr_upi_id : "fundfund@naviaxis"
   const payeeName = typeof paymentSettings?.inr_account_holder_name === "string" && paymentSettings.inr_account_holder_name.trim()
     ? paymentSettings.inr_account_holder_name
     : "EliteFund"
