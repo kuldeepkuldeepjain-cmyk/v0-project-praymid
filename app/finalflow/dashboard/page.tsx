@@ -182,7 +182,7 @@ export default function AdminDashboard() {
   const renderView = () => {
     switch (activeView) {
       case "overview":
-        return <OverviewAnalytics />
+        return <OverviewAnalytics onNavigate={setActiveView} />
       case "trading-terminal":
         return <AdminControlRoom />
       case "support-tickets":
@@ -222,7 +222,7 @@ export default function AdminDashboard() {
       case "participant-management":
         return <ParticipantManagementPanel />
       default:
-        return <OverviewAnalytics />
+        return <OverviewAnalytics onNavigate={setActiveView} />
     }
   }
 
