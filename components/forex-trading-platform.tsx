@@ -3322,7 +3322,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Spread</span>
-            <span className="price-mono font-black text-cyan-300 text-xs mt-0.5">{((selectedPair.spread / pip(selectedPair.symbol)) || 0).toFixed(1)} pips</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>{((selectedPair.spread / pip(selectedPair.symbol)) || 0).toFixed(1)} pips</span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">24h Change</span>
@@ -3332,11 +3332,13 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Leverage</span>
-            <span className="price-mono font-black text-purple-300 text-xs mt-0.5">1:{effectiveLeverage}</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>1:{effectiveLeverage}</span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Pip Value</span>
-            <span className="price-mono font-black text-amber-300 text-xs mt-0.5">~$10.00 / lot</span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Pip Value · 1 lot</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>
+              ${pipValue(selectedPair.symbol, 1, (selectedPair.bid + selectedPair.ask) / 2, pairs).toFixed(4)} / pip
+            </span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Contract Size</span>
@@ -3346,7 +3348,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Est. Margin</span>
-            <span className="price-mono font-black text-cyan-400 text-xs mt-0.5">${estimatedMargin.toFixed(2)}</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>${estimatedMargin.toFixed(2)}</span>
           </div>
         </div>
       </section>
@@ -3536,30 +3538,39 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       </header>
 
       {/* ══ REFERENCE WATCHLIST ════════��══��════════════�������══════���══════����������═���═�����═������ */}
-      <div className="reference-watchlist terminal-watch-strip shrink-0 flex items-center gap-2 px-3 py-2 overflow-x-auto terminal-scroll">
+      <div role="group" aria-label="Watchlist quotes" className="reference-watchlist terminal-watch-strip shrink-0 flex items-center gap-2 px-3 py-2 overflow-x-auto terminal-scroll">
         {watchlistSymbols.map(symbol => {
           const pair = pairs.find(p => p.symbol === symbol)
           if (!pair) return null
           const isSelected = selectedPair?.symbol === pair.symbol
           const up = pair.change >= 0
+          const changeLabel = `${up ? "+" : ""}${pair.change.toFixed(2)}%`
           return (
-            <button key={pair.symbol} type="button" onClick={() => { setSelectedPair(pair); setMobileTab("chart") }} aria-pressed={isSelected} className={`reference-watch-card shrink-0 group relative ${isSelected ? "is-selected" : ""}`}>
-              <span
-                role="button"
-                aria-label={`Remove ${pair.symbol} from watchlist`}
-                onClick={(e) => { e.stopPropagation(); toggleWatchlistSymbol(pair.symbol) }}
-                className="absolute -top-1.5 -right-1.5 hidden group-hover:flex items-center justify-center w-4 h-4 rounded-full text-[9px] leading-none"
-                style={{ background: "#1e2d45", color: "#94a3b8", border: "1px solid #334155" }}
+            <div key={pair.symbol} className="relative shrink-0 group">
+              <button
+                type="button"
+                onClick={() => { setSelectedPair(pair); setMobileTab("chart") }}
+                aria-label={`Select ${pair.symbol}. Bid ${fmt(pair.bid, pair.symbol)}, ask ${fmt(pair.ask, pair.symbol)}, 24-hour change ${changeLabel}`}
+                aria-pressed={isSelected}
+                className={`reference-watch-card shrink-0 ${isSelected ? "is-selected" : ""}`}
               >
-                <X className="h-2.5 w-2.5" />
-              </span>
-              <span className="reference-watch-icon"><AssetLogo symbol={pair.symbol} size={18} className="shrink-0" /></span>
-              <span className="reference-watch-copy">
-                <strong>{pair.symbol.replace("/", "")}</strong>
-                <span>{fmt(pair.bid, pair.symbol)}</span>
-              </span>
-              <span className={up ? "reference-watch-up" : "reference-watch-down"}>{up ? "+" : ""}{pair.change.toFixed(2)}%</span>
-            </button>
+                <span className="reference-watch-icon"><AssetLogo symbol={pair.symbol} size={18} className="shrink-0" /></span>
+                <span className="reference-watch-copy">
+                  <strong>{pair.symbol.replace("/", "")}</strong>
+                  <span><span aria-hidden="true">B </span>{fmt(pair.bid, pair.symbol)} <span aria-hidden="true">A </span>{fmt(pair.ask, pair.symbol)}</span>
+                </span>
+                <span aria-hidden="true" className={up ? "reference-watch-up" : "reference-watch-down"}>{changeLabel}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={`Remove ${pair.symbol} from watchlist`}
+                title={`Remove ${pair.symbol}`}
+                onClick={() => toggleWatchlistSymbol(pair.symbol)}
+                className="reference-watch-remove"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
           )
         })}
         <div className="relative shrink-0" ref={addInstrumentRef}>
