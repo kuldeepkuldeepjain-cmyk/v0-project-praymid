@@ -3322,7 +3322,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Spread</span>
-            <span className="price-mono font-black text-cyan-300 text-xs mt-0.5">{((selectedPair.spread / pip(selectedPair.symbol)) || 0).toFixed(1)} pips</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>{((selectedPair.spread / pip(selectedPair.symbol)) || 0).toFixed(1)} pips</span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">24h Change</span>
@@ -3332,11 +3332,13 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Leverage</span>
-            <span className="price-mono font-black text-purple-300 text-xs mt-0.5">1:{effectiveLeverage}</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>1:{effectiveLeverage}</span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Pip Value</span>
-            <span className="price-mono font-black text-amber-300 text-xs mt-0.5">~$10.00 / lot</span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Pip Value · 1 lot</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>
+              ${pipValue(selectedPair.symbol, 1, (selectedPair.bid + selectedPair.ask) / 2, pairs).toFixed(4)} / pip
+            </span>
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Contract Size</span>
@@ -3346,7 +3348,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           </div>
           <div className="flex flex-col p-2 rounded-lg bg-[#040810]/70 border border-[#121c2e]">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Est. Margin</span>
-            <span className="price-mono font-black text-cyan-400 text-xs mt-0.5">${estimatedMargin.toFixed(2)}</span>
+            <span className="price-mono font-black text-xs mt-0.5" style={{ color: "var(--brand-primary)" }}>${estimatedMargin.toFixed(2)}</span>
           </div>
         </div>
       </section>
