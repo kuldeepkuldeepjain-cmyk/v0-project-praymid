@@ -13910,3 +13910,63 @@ body:has(.elite-terminal-shell) {
     transition: none;
   }
 }
+
+.reference-terminal .terminal-watch-strip .reference-watch-card {
+  min-width: 170px !important;
+  height: 46px !important;
+  gap: 7px;
+  padding-right: 32px !important;
+}
+
+.reference-terminal .terminal-watch-strip .reference-watch-copy > span {
+  white-space: nowrap;
+  font-size: 9px !important;
+  letter-spacing: -0.025em;
+}
+
+.reference-terminal .terminal-watch-strip .reference-watch-remove {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  right: 3px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--terminal-graphite-border);
+  border-radius: 6px;
+  background: var(--terminal-graphite-surface);
+  color: var(--brand-primary);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 120ms ease, border-color 120ms ease;
+}
+
+.reference-terminal .terminal-watch-strip .reference-watch-remove svg {
+  width: 13px;
+  height: 13px;
+}
+
+.reference-terminal .terminal-watch-strip .group:hover .reference-watch-remove,
+.reference-terminal .terminal-watch-strip .group:focus-within .reference-watch-remove {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.reference-terminal .terminal-watch-strip .reference-watch-remove:hover,
+.reference-terminal .terminal-watch-strip .reference-watch-remove:focus-visible {
+  border-color: var(--brand-primary);
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .reference-terminal .terminal-watch-strip .reference-watch-remove {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
