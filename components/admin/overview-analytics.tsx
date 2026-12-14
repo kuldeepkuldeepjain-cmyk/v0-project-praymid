@@ -5,8 +5,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import {
   Users, DollarSign, TrendingUp, Activity, UserCheck, Wallet,
   Clock, CheckCircle, ArrowDownCircle, BarChart3, RefreshCw,
-  AlertCircle, Shield, ShieldAlert, Repeat2, BadgeDollarSign, CircleDot,
-  ArrowUpCircle, Hourglass,
+  AlertCircle, Shield, ShieldAlert, Repeat2, CircleDot,
+  ArrowUpCircle, Hourglass, ArrowRight, Download,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -21,11 +21,6 @@ interface Stats {
   newThisWeek: number
   newThisMonth: number
   activationRate: number
-  totalContributions: number
-  pendingContributions: number
-  inProcessContributions: number
-  approvedContributions: number
-  totalContributedAmount: number
   totalPayouts: number
   pendingPayouts: number
   matchedPayouts: number
@@ -59,6 +54,47 @@ function fmt(n: number) {
 }
 function fmtUSDT(n: number) {
   return `${fmt(n)} USDT`
+}
+
+function downloadStatsReport(stats: Stats, generatedAt: Date | null) {
+  const rows = [
+    ["Metric", "Value"],
+    ...Object.entries(stats).map(([key, value]) => [key, String(value)]),
+    ["generatedAt", generatedAt?.toISOString() ?? new Date().toISOString()],
+  ]
+  const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n")
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = `elitefund-admin-overview-${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function RatioMeter({ label, value, percent, detail }: { label: string; value: string; percent: number; detail: string }) {
+  const boundedPercent = Math.max(0, Math.min(percent, 100))
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{value}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={boundedPercent}
+        aria-valuetext={value}
+        className="h-2 overflow-hidden rounded-full bg-muted"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${boundedPercent}%` }} />
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">{detail}</p>
+    </div>
+  )
 }
 
 function StatCard({
@@ -105,7 +141,7 @@ function Section({ title, badge }: { title: string; badge?: number }) {
   )
 }
 
-export function OverviewAnalytics() {
+export function OverviewAnalytics({ onNavigate }: { onNavigate: (view: string) => void }) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -179,7 +215,7 @@ export function OverviewAnalytics() {
 
   if (!stats) return null
 
-  const totalPending = stats.pendingContributions + stats.pendingPayouts + stats.pendingTopups + stats.pendingOtpVerification
+  const reviewQueueCount = stats.pendingPayouts + stats.pendingTopups + stats.pendingOtpVerification
 
   return (
     <div className="space-y-1">
@@ -197,11 +233,18 @@ export function OverviewAnalytics() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {totalPending > 0 && (
+          {reviewQueueCount > 0 && (
             <Badge variant="destructive" className="text-xs">
-              {totalPending} items need attention
+              {reviewQueueCount} review items pending
             </Badge>
           )}
+          <Button
+            variant="outline" size="sm"
+            onClick={() => downloadStatsReport(stats, lastUpdated)}
+            className="h-8 border-border text-foreground"
+          >
+            <Download className="mr-1.5 size-3.5" /> Export CSV
+          </Button>
           <Button
             variant="ghost" size="sm"
             onClick={() => fetchStats(true)}
@@ -221,6 +264,92 @@ export function OverviewAnalytics() {
           Showing last known data. Failed to refresh.
         </div>
       )}
+
+      <section aria-labelledby="review-queue-title" className="space-y-3 rounded-xl border border-border bg-card/60 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="review-queue-title" className="text-sm font-semibold text-foreground">Review queue</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Open the panels for items requiring admin follow-up.</p>
+          </div>
+          <Badge variant={reviewQueueCount > 0 ? "destructive" : "secondary"}>
+            {reviewQueueCount} pending
+          </Badge>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: "OTP approvals", value: stats.pendingOtpVerification, detail: "Participants awaiting verification", icon: ShieldAlert, view: "otp-approvals" },
+            { title: "Payout requests", value: stats.pendingPayouts, detail: "Requests awaiting review", icon: Wallet, view: "all-payouts" },
+            { title: "Top-up requests", value: stats.pendingTopups, detail: "Requests awaiting review", icon: ArrowUpCircle, view: "topup-requests" },
+            { title: "Risk alerts", value: stats.riskAlerts, detail: "Accounts near risk limits", icon: AlertCircle, view: "trading-terminal" },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <Card key={item.title} className="border-border bg-background/60">
+                <CardContent className="flex items-start justify-between gap-3 p-4">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">{item.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <Badge variant={item.value > 0 ? "destructive" : "secondary"}>{fmt(item.value)}</Badge>
+                    <Button variant="ghost" size="sm" className="h-7 px-2 text-primary" onClick={() => onNavigate(item.view)} aria-label={`Open ${item.title}`}>
+                      Open <ArrowRight data-icon="inline-end" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="operational-intelligence-title" className="flex flex-col gap-4 rounded-xl border border-border bg-card/60 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="operational-intelligence-title" className="text-sm font-semibold text-foreground">Operational intelligence</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Live ratios calculated from the latest platform snapshot. No historical trend is inferred.</p>
+          </div>
+          <Badge variant="outline" className="border-primary/30 text-primary">Live snapshot</Badge>
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <RatioMeter
+            label="Drawdown / funded capital"
+            value={stats.totalFundedCapital > 0 ? `${((stats.totalDrawdown / stats.totalFundedCapital) * 100).toFixed(1)}%` : "—"}
+            percent={stats.totalFundedCapital > 0 ? (stats.totalDrawdown / stats.totalFundedCapital) * 100 : 0}
+            detail={stats.totalFundedCapital > 0 ? `${fmtUSDT(stats.totalDrawdown)} cumulative account drawdown against ${fmtUSDT(stats.totalFundedCapital)} funded capital.` : "Funded capital is not available for this ratio."}
+          />
+          <RatioMeter
+            label="Account activation"
+            value={stats.totalParticipants > 0 ? `${stats.activationRate}%` : "—"}
+            percent={stats.activationRate}
+            detail={`${fmt(stats.activeParticipants)} active of ${fmt(stats.totalParticipants)} non-deleted participant accounts.`}
+          />
+          <RatioMeter
+            label="Positive-balance coverage"
+            value={stats.totalParticipants > 0 ? `${Math.round((stats.positiveBalanceCount / stats.totalParticipants) * 100)}%` : "—"}
+            percent={stats.totalParticipants > 0 ? (stats.positiveBalanceCount / stats.totalParticipants) * 100 : 0}
+            detail={`${fmt(stats.positiveBalanceCount)} participants currently have a positive account balance.`}
+          />
+        </div>
+        <div className="grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Funded capital", value: fmtUSDT(stats.totalFundedCapital) },
+            { label: "Open P&L", value: `${stats.totalFloatingPnl >= 0 ? "+" : "−"}${fmtUSDT(Math.abs(stats.totalFloatingPnl))}` },
+            { label: "Today’s closed P&L", value: `${stats.todaysPnl >= 0 ? "+" : "−"}${fmtUSDT(Math.abs(stats.todaysPnl))}` },
+            { label: "Participants trading", value: fmt(stats.currentlyTrading) },
+          ].map((metric) => (
+            <div key={metric.label} className="flex items-center justify-between gap-3 rounded-lg bg-background/70 px-3 py-2.5">
+              <span className="text-xs text-muted-foreground">{metric.label}</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">{metric.value}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* ── PARTICIPANTS ── */}
       <Section title="Participants" badge={stats.pendingOtpVerification} />
@@ -268,38 +397,6 @@ export function OverviewAnalytics() {
         <StatCard title="Risk Alerts" value={fmt(stats.riskAlerts)} sub="Accounts near loss limit" icon={AlertCircle} accent="bg-amber-600" highlight={stats.riskAlerts > 0} />
         <StatCard title="Accounts Locked" value={fmt(stats.accountsLocked)} sub="Frozen accounts" icon={Shield} accent="bg-red-700" highlight={stats.accountsLocked > 0} />
         <StatCard title="Currently Trading" value={fmt(stats.currentlyTrading)} sub="With open positions" icon={CircleDot} accent="bg-violet-600" />
-      </div>
-
-      {/* ── CONTRIBUTIONS ── */}
-      <Section title="Contributions (Payment Submissions)" badge={stats.pendingContributions + stats.inProcessContributions} />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard
-          title="Total Submissions"
-          value={fmt(stats.totalContributions)}
-          icon={BarChart3}
-          accent="bg-amber-600"
-        />
-        <StatCard
-          title="Pending"
-          value={fmt(stats.pendingContributions)}
-          sub={`${stats.inProcessContributions} in process`}
-          icon={Clock}
-          accent="bg-orange-600"
-          highlight={stats.pendingContributions > 0}
-        />
-        <StatCard
-          title="Approved / Matched"
-          value={fmt(stats.approvedContributions)}
-          icon={CheckCircle}
-          accent="bg-emerald-600"
-        />
-        <StatCard
-          title="Total Contributed"
-          value={fmtUSDT(stats.totalContributedAmount)}
-          sub="Approved contributions"
-          icon={BadgeDollarSign}
-          accent="bg-emerald-700"
-        />
       </div>
 
       {/* ── PAYOUTS ── */}

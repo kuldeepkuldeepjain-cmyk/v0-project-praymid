@@ -90,30 +90,35 @@ export function DesktopDashboardNavigation() {
   return (
     <>
       <nav
+        id="participant-mobile-navigation"
         aria-label={t("mobileNav")}
         data-participant-mobile-navigation=""
         className={cn(
-          "fixed inset-x-3 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 overflow-hidden rounded-2xl border shadow-[0_18px_50px_rgba(0,0,0,0.38)] md:hidden",
+          "fixed left-1/2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 w-[calc(100%-1.5rem)] max-w-[32rem] -translate-x-1/2 overflow-hidden rounded-2xl border shadow-[0_18px_50px_rgba(0,0,0,0.38)] md:hidden",
           (!isMobileNavigationVisible || terminalActive) && "hidden",
         )}
         style={{
-          background: "color-mix(in srgb, var(--terminal-graphite-surface) 92%, transparent)",
-          borderColor: "color-mix(in srgb, var(--brand-primary) 18%, var(--terminal-graphite-border))",
+          background: "color-mix(in srgb, var(--terminal-graphite-surface) 94%, transparent)",
+          borderColor: "color-mix(in srgb, var(--brand-primary) 24%, var(--terminal-graphite-border))",
           backdropFilter: "blur(22px) saturate(140%)",
         }}
       >
-        <button
-          type="button"
-          onClick={() => setIsMobileNavigationVisible(false)}
-          aria-label={t("hideShortcuts")}
-          title={t("hideShortcuts")}
-          className="absolute right-2 top-2 z-10 inline-flex size-6 items-center justify-center rounded-full text-[color:var(--terminal-graphite-muted)] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
-        >
-          <ChevronDown className="size-4" aria-hidden="true" />
-        </button>
+        <div className="flex h-8 items-center justify-between border-b px-3" style={{ borderColor: "color-mix(in srgb, var(--brand-primary) 12%, var(--terminal-graphite-border))" }}>
+          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--terminal-graphite-muted)]">{t("shortcuts")}</span>
+          <button
+            type="button"
+            onClick={() => setIsMobileNavigationVisible(false)}
+            aria-label={t("hideShortcuts")}
+            title={t("hideShortcuts")}
+            aria-controls="participant-mobile-navigation"
+            className="inline-flex size-7 items-center justify-center rounded-lg text-[color:var(--terminal-graphite-muted)] transition hover:bg-[color:color-mix(in_srgb,var(--brand-primary)_12%,transparent)] hover:text-[color:var(--terminal-graphite-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
+          >
+            <ChevronDown className="size-4" aria-hidden="true" />
+          </button>
+        </div>
         <div
           ref={mobileNavigationRef}
-          className="flex h-[4.25rem] snap-x snap-mandatory items-stretch overflow-x-auto overscroll-x-contain px-1.5 py-1.5 pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex h-[4.25rem] snap-x snap-mandatory items-stretch overflow-x-auto overscroll-x-contain px-1.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ WebkitOverflowScrolling: "touch" }}
         >
           {navItems.map((item) => {
@@ -150,8 +155,10 @@ export function DesktopDashboardNavigation() {
           type="button"
           onClick={() => setIsMobileNavigationVisible(true)}
           aria-label={t("showShortcuts")}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-lg transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)] md:hidden"
-          style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)" }}
+          aria-controls="participant-mobile-navigation"
+          aria-expanded={isMobileNavigationVisible}
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl transition hover:border-[color:var(--brand-primary)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)] md:hidden"
+          style={{ background: "color-mix(in srgb, var(--terminal-graphite-surface) 94%, transparent)", borderColor: "color-mix(in srgb, var(--brand-primary) 26%, var(--terminal-graphite-border))" }}
         >
           <LayoutGrid className="size-4" aria-hidden="true" />
           {t("shortcuts")}
