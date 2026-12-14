@@ -6,7 +6,7 @@ import {
   Users, DollarSign, TrendingUp, Activity, UserCheck, Wallet,
   Clock, CheckCircle, ArrowDownCircle, BarChart3, RefreshCw,
   AlertCircle, Shield, ShieldAlert, Repeat2, CircleDot,
-  ArrowUpCircle, Hourglass, ArrowRight,
+  ArrowUpCircle, Hourglass, ArrowRight, Download,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -54,6 +54,47 @@ function fmt(n: number) {
 }
 function fmtUSDT(n: number) {
   return `${fmt(n)} USDT`
+}
+
+function downloadStatsReport(stats: Stats, generatedAt: Date | null) {
+  const rows = [
+    ["Metric", "Value"],
+    ...Object.entries(stats).map(([key, value]) => [key, String(value)]),
+    ["generatedAt", generatedAt?.toISOString() ?? new Date().toISOString()],
+  ]
+  const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n")
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }))
+  const link = document.createElement("a")
+  link.href = url
+  link.download = `elitefund-admin-overview-${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function RatioMeter({ label, value, percent, detail }: { label: string; value: string; percent: number; detail: string }) {
+  const boundedPercent = Math.max(0, Math.min(percent, 100))
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{value}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={boundedPercent}
+        aria-valuetext={value}
+        className="h-2 overflow-hidden rounded-full bg-muted"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${boundedPercent}%` }} />
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">{detail}</p>
+    </div>
+  )
 }
 
 function StatCard({
@@ -198,6 +239,13 @@ export function OverviewAnalytics({ onNavigate }: { onNavigate: (view: string) =
             </Badge>
           )}
           <Button
+            variant="outline" size="sm"
+            onClick={() => downloadStatsReport(stats, lastUpdated)}
+            className="h-8 border-border text-foreground"
+          >
+            <Download className="mr-1.5 size-3.5" /> Export CSV
+          </Button>
+          <Button
             variant="ghost" size="sm"
             onClick={() => fetchStats(true)}
             disabled={refreshing}
@@ -257,6 +305,49 @@ export function OverviewAnalytics({ onNavigate }: { onNavigate: (view: string) =
               </Card>
             )
           })}
+        </div>
+      </section>
+
+      <section aria-labelledby="operational-intelligence-title" className="flex flex-col gap-4 rounded-xl border border-border bg-card/60 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="operational-intelligence-title" className="text-sm font-semibold text-foreground">Operational intelligence</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Live ratios calculated from the latest platform snapshot. No historical trend is inferred.</p>
+          </div>
+          <Badge variant="outline" className="border-primary/30 text-primary">Live snapshot</Badge>
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <RatioMeter
+            label="Drawdown / funded capital"
+            value={stats.totalFundedCapital > 0 ? `${((stats.totalDrawdown / stats.totalFundedCapital) * 100).toFixed(1)}%` : "—"}
+            percent={stats.totalFundedCapital > 0 ? (stats.totalDrawdown / stats.totalFundedCapital) * 100 : 0}
+            detail={stats.totalFundedCapital > 0 ? `${fmtUSDT(stats.totalDrawdown)} cumulative account drawdown against ${fmtUSDT(stats.totalFundedCapital)} funded capital.` : "Funded capital is not available for this ratio."}
+          />
+          <RatioMeter
+            label="Account activation"
+            value={stats.totalParticipants > 0 ? `${stats.activationRate}%` : "—"}
+            percent={stats.activationRate}
+            detail={`${fmt(stats.activeParticipants)} active of ${fmt(stats.totalParticipants)} non-deleted participant accounts.`}
+          />
+          <RatioMeter
+            label="Positive-balance coverage"
+            value={stats.totalParticipants > 0 ? `${Math.round((stats.positiveBalanceCount / stats.totalParticipants) * 100)}%` : "—"}
+            percent={stats.totalParticipants > 0 ? (stats.positiveBalanceCount / stats.totalParticipants) * 100 : 0}
+            detail={`${fmt(stats.positiveBalanceCount)} participants currently have a positive account balance.`}
+          />
+        </div>
+        <div className="grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Funded capital", value: fmtUSDT(stats.totalFundedCapital) },
+            { label: "Open P&L", value: `${stats.totalFloatingPnl >= 0 ? "+" : "−"}${fmtUSDT(Math.abs(stats.totalFloatingPnl))}` },
+            { label: "Today’s closed P&L", value: `${stats.todaysPnl >= 0 ? "+" : "−"}${fmtUSDT(Math.abs(stats.todaysPnl))}` },
+            { label: "Participants trading", value: fmt(stats.currentlyTrading) },
+          ].map((metric) => (
+            <div key={metric.label} className="flex items-center justify-between gap-3 rounded-lg bg-background/70 px-3 py-2.5">
+              <span className="text-xs text-muted-foreground">{metric.label}</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">{metric.value}</span>
+            </div>
+          ))}
         </div>
       </section>
 
