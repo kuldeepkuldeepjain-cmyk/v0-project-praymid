@@ -154,15 +154,10 @@ function calcMACD(closes: number[]) {
   return { macd, signal, hist }
 }
 
-const TF_SECONDS: Record<string, number> = {
-  "1M": 60, "5M": 300, "15M": 900, "30M": 1800, "1H": 3600, "4H": 14400, "1D": 86400, "1W": 604800,
-}
-
-function toTimestamp(c: Candle | null | undefined, idx: number, tfSeconds = 300): number {
-  if (!c || typeof c !== "object") return 1704067200 + idx * tfSeconds
+function toTimestamp(c: Candle | null | undefined): number {
+  if (!c || typeof c !== "object") return Number.NaN
   const timestamp = normalizeTimestamp(c.ts ?? c.time)
-  if (Number.isFinite(timestamp) && timestamp > 0) return Math.floor(timestamp / 1000)
-  return 1704067200 + idx * tfSeconds
+  return Number.isFinite(timestamp) && timestamp > 0 ? Math.floor(timestamp / 1000) : Number.NaN
 }
 
 function zoomPriceRange(scale: IPriceScaleApi, range: IRange<number>, factor: number, tickSize: number) {
@@ -265,10 +260,9 @@ export function TradingChart({
     const volData: HistogramData[]      = []
     const closes: number[]              = []
     const times: Time[]                 = []
-    const tfSecs = TF_SECONDS[tf] ?? 300
     const normalizedCandles = safeCandles
       .filter((c): c is NonNullable<typeof c> => c != null && typeof c === "object")
-      .map((c, i) => ({ candle: c, time: toTimestamp(c, i, tfSecs) }))
+      .map((c) => ({ candle: c, time: toTimestamp(c) }))
       .filter(({ candle: c, time }) => {
         const open = Number(c.open)
         const high = Number(c.high)
@@ -276,29 +270,28 @@ export function TradingChart({
         const close = Number(c.close)
         const volume = Number(c.volume)
         return Number.isFinite(time) && time > 0 && [open, high, low, close, volume].every(Number.isFinite)
-          && high >= low && open > 0 && close > 0
+          && low > 0 && high >= Math.max(open, close) && low <= Math.min(open, close)
+          && open > 0 && close > 0
       })
       .sort((a, b) => a.time - b.time)
       .filter((entry, index, entries) => index === 0 || entry.time !== entries[index - 1].time)
     normalizedCandles.forEach(({ candle: c, time: rawTime }) => {
-  const open = Number(c.open)
-  const high = Number(c.high)
-  const low = Number(c.low)
-  const close = Number(c.close)
-  const volume = Number(c.volume)
-  const t = rawTime as Time
-  const normalizedHigh = Math.max(high, open, close)
-  const normalizedLow = Math.min(low, open, close)
-  const isUp = close >= open
-  candleData.push({ time: t, open, high: normalizedHigh, low: normalizedLow, close })
-  volData.push({
-  time: t,
-  value: Math.max(0, volume),
-  color: isUp ? "rgba(22,217,130,0.55)" : "rgba(255,71,87,0.55)",
-  })
-  closes.push(close)
-  times.push(t)
-  })
+      const open = Number(c.open)
+      const high = Number(c.high)
+      const low = Number(c.low)
+      const close = Number(c.close)
+      const volume = Number(c.volume)
+      const t = rawTime as Time
+      const isUp = close >= open
+      candleData.push({ time: t, open, high, low, close })
+      volData.push({
+        time: t,
+        value: Math.max(0, volume),
+        color: isUp ? "rgba(22,217,130,0.55)" : "rgba(255,71,87,0.55)",
+      })
+      closes.push(close)
+      times.push(t)
+    })
     return { candleData, volData, closes, times }
   }, [candles, tf])
 
