@@ -111,7 +111,7 @@ export function DesktopDashboardNavigation() {
             aria-label={t("hideShortcuts")}
             title={t("hideShortcuts")}
             aria-controls="participant-mobile-navigation"
-            className="inline-flex size-7 items-center justify-center rounded-lg text-[color:var(--terminal-graphite-muted)] transition hover:bg-[color:color-mix(in_srgb,var(--brand-primary)_12%,transparent)] hover:text-[color:var(--terminal-graphite-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
+            className="inline-flex size-7 items-center justify-center text-[color:var(--terminal-graphite-muted)] transition hover:text-[color:var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
           >
             <ChevronDown className="size-4" aria-hidden="true" />
           </button>
@@ -130,19 +130,15 @@ export function DesktopDashboardNavigation() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="relative flex w-[4.35rem] shrink-0 snap-center flex-col items-center justify-center gap-1 rounded-xl px-1 text-center transition duration-200 hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
-                style={active ? {
-                  background: "color-mix(in srgb, var(--brand-primary) 14%, var(--terminal-graphite-surface-2))",
-                  color: "var(--brand-primary)",
-                  boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--brand-primary) 22%, transparent)",
-                } : { color: "var(--terminal-graphite-muted)" }}
+                className="relative flex w-[4.35rem] shrink-0 snap-center flex-col items-center justify-center gap-1 px-1 text-center transition duration-200 hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
+                style={{ color: active ? "var(--brand-primary)" : "var(--terminal-graphite-muted)" }}
               >
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110 drop-shadow-[0_0_8px_var(--brand-primary)]")} aria-hidden="true" />
                 <span className="w-full truncate text-[10px] font-semibold tracking-wide">{t(item.shortLabel)}</span>
                 {active ? (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-5 bottom-0.5 h-0.5 rounded-full bg-[color:var(--brand-primary)] shadow-[0_0_10px_var(--brand-primary)]"
+                    className="absolute inset-x-3 bottom-0.5 h-[3px] rounded-full bg-[color:var(--brand-primary)] shadow-[0_0_12px_var(--brand-primary)]"
                   />
                 ) : null}
               </Link>
@@ -180,14 +176,12 @@ export function DesktopDashboardNavigation() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="group flex h-full min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
-                style={active ? {
-                  background: "color-mix(in srgb, var(--brand-primary) 12%, var(--terminal-graphite-surface))",
-                  color: "var(--brand-primary)",
-                } : { color: "var(--terminal-graphite-muted)" }}
+                className="group relative flex h-full min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-center transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
+                style={{ color: active ? "var(--brand-primary)" : "var(--terminal-graphite-muted)" }}
               >
-                <Icon className="size-5" aria-hidden="true" />
+                <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110 drop-shadow-[0_0_8px_var(--brand-primary)]")} aria-hidden="true" />
                 <span className="truncate text-sm font-semibold tracking-wide">{t(item.shortLabel)}</span>
+                {active ? <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-[3px] rounded-full bg-[color:var(--brand-primary)] shadow-[0_0_12px_var(--brand-primary)]" /> : null}
               </Link>
             )
           })}
