@@ -3119,9 +3119,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     ? "Trading is disabled for this account."
     : !balanceLoaded
       ? "Loading your available balance."
-      : !online
-        ? "Waiting for a fresh live quote."
-        : validationError ?? marginError
+      : validationError ?? marginError
+  const orderSubmitDisabled = Boolean(orderFormIssue) || !online
   const nudgeLotSize = (adjustment: -1 | 1) => {
     const minimumLots = isFundedAccount ? minimumFundedLots : 0.01
     const currentLots = Number.isFinite(parsedLotSize) && parsedLotSize > 0 ? parsedLotSize : minimumLots
@@ -4744,9 +4743,9 @@ setSelectedPair(p)
 		                    direction === "BUY" ? "btn-3d-execute-buy" : "btn-3d-execute-sell"
 		                  }`}
 		                  onClick={() => executeTrade()}
-		                  disabled={Boolean(orderFormIssue)}
-		                  aria-describedby={orderFormIssue ? "order-submit-message" : undefined}
-		                  title={orderFormIssue ?? undefined}
+                  disabled={orderSubmitDisabled}
+                  aria-describedby={orderFormIssue ? "order-submit-message" : !online ? "market-feed-status" : undefined}
+                  title={orderFormIssue ?? undefined}
 		                >
 		                  <Zap className="relative z-10 size-4" />
 		                  <span className="relative z-10">
@@ -5241,7 +5240,7 @@ setSelectedPair(p)
       </Dialog>
 
       <div className="reference-statusbar shrink-0">
-        <span><i style={{ background: online ? "#10b981" : "#94a3b8" }} />{marketConnectionLabel}</span>
+        <span id="market-feed-status"><i style={{ background: online ? "#10b981" : "#94a3b8" }} />{marketConnectionLabel}</span>
         <strong style={{ color: "#62a9e8", borderColor: "rgba(98,169,232,.3)" }}>Simulated execution</strong>
         <span className="reference-status-spacer" />
         <span>Feed: {selectedPair?.quoteSource ?? "awaiting provider"}</span>

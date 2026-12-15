@@ -61,7 +61,7 @@ export function useTerminalCandles(quote: ForexPair | null, timeframe: TimeFrame
   const offset = timeframe === "1W" ? 4 * 86400 : 0
 
   useEffect(() => {
-    if (!key || !symbol || !history.length || !hasFreshRate(symbol) || bid <= 0 || ask < bid) return
+    if (!key || !symbol || !hasFreshRate(symbol) || bid <= 0 || ask < bid) return
     const age = Date.now() - timestamp
     if (age > 90_000 || age < -10_000) return
     const price = Number(((bid + ask) / 2).toFixed(decimals(symbol)))
@@ -80,7 +80,8 @@ export function useTerminalCandles(quote: ForexPair | null, timeframe: TimeFrame
   }, [key, symbol, history, bid, ask, timestamp, seconds, offset, hasFreshRate])
 
   const candles = useMemo(() => {
-    if (!history.length || !live || live.key !== key) return history
+    if (!live || live.key !== key) return history
+    if (history.length === 0) return [live.candle]
     const last = history[history.length - 1]
     const lastTime = normalizeTimestamp(last.ts ?? last.time) / 1000
     const lastBucket = Math.floor((lastTime - offset) / seconds) * seconds + offset
