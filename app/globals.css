@@ -13115,9 +13115,25 @@ body:has(.elite-terminal-shell) {
 .participant-command-wallet,
 .participant-command-actions,
 .participant-command-readiness {
-  box-shadow: 0 16px 40px color-mix(in srgb, #020817 28%, transparent), inset 0 1px color-mix(in srgb, var(--brand-primary) 9%, transparent);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--brand-primary) 8%, transparent);
 }
-.participant-command-shortcut { box-shadow: 0 8px 22px color-mix(in srgb, #020817 22%, transparent), inset 0 1px color-mix(in srgb, var(--brand-primary) 10%, transparent); }
+.participant-command-shortcut { box-shadow: inset 0 1px color-mix(in srgb, var(--brand-primary) 8%, transparent); }
+.participant-command-workspace .participant-command-wallet {
+  border-color: color-mix(in srgb, var(--brand-primary) 30%, var(--terminal-graphite-border));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-primary) 6%, var(--terminal-graphite-surface)), var(--terminal-graphite-surface) 62%);
+}
+.participant-command-workspace .participant-command-actions,
+.participant-command-workspace .participant-command-readiness,
+.participant-command-workspace .participant-command-market {
+  background: color-mix(in srgb, var(--terminal-graphite-surface) 96%, var(--terminal-graphite-bg));
+}
+.participant-command-workspace .participant-command-metric {
+  border-color: color-mix(in srgb, var(--terminal-graphite-border) 84%, transparent);
+  background: color-mix(in srgb, var(--terminal-graphite-surface) 92%, var(--terminal-graphite-bg));
+}
+.participant-command-workspace .participant-command-metric:hover {
+  transform: translateY(-1px);
+}
 .participant-home-workspace :is(a, button):focus-visible { outline-offset: 3px; }
 @media (max-width: 767px) {
   .elite-landing .elite-hero-art { opacity: .46; background-position: 58% center; }
