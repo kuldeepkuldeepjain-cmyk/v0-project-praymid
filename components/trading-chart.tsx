@@ -769,7 +769,7 @@ export function TradingChart({
     }
   }, [candleData, volData, tf, mobilePresentation])
 
-  // ── Update EMA ──────���────────────────────────��───��───────────────────────────
+  // ── Update EMA ──────���────────────────────────��───��────��──────────────────────
   useEffect(() => {
     if (!ema9Ref.current) return
     ema9Ref.current.setData(ema9d ? toLineData(ema9d) : [])
@@ -1062,11 +1062,11 @@ export function TradingChart({
 
       {/* ── Indicator Toolbar ───────────────────────────────────��───────────────── */}
       <div
-        className={`${mobileControlsStyles.desktopToolbar} terminal-chart-toolbar terminal-indicator-toolbar flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 shrink-0 text-[9px] font-bold`}
+        className={`${mobileControlsStyles.desktopToolbar} terminal-chart-toolbar terminal-indicator-toolbar flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2 py-1 shrink-0 text-[9px] font-bold`}
         data-hosted={Boolean(actionsHost)}
-        style={{ minHeight: 38, background: "#0d1724", flexShrink: 0 }}
+        style={{ minHeight: 32, background: "#0d1724", flexShrink: 0 }}
       >
-        <div className="indicator-overlay-controls flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Chart indicators">
+        <div className="indicator-overlay-controls flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label="Chart indicators">
           <button
             type="button"
             aria-label="Toggle chart indicators"
@@ -1134,7 +1134,7 @@ export function TradingChart({
           })}
         </div>
 
-        <div className="indicator-pane-controls flex shrink-0 items-center gap-2" role="group" aria-label="Chart studies">
+        <div className="indicator-pane-controls flex shrink-0 items-center gap-1.5" role="group" aria-label="Chart studies">
           {!actionsHost && priceScaleControls}
           <span className="text-[8px] font-black tracking-[0.16em]" style={{ color: "#8296ab" }}>PANE</span>
           <span aria-hidden="true" className="h-3 w-px shrink-0" style={{ background: "rgba(38,59,79,0.9)" }} />
