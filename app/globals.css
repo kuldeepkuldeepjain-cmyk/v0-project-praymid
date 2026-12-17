@@ -13993,3 +13993,166 @@ body:has(.elite-terminal-shell) {
     pointer-events: auto;
   }
 }
+
+/* Premium terminal refinement: quieter surfaces, clearer hierarchy, brand-blue focus. */
+.reference-terminal {
+  --terminal-blue: var(--brand-primary);
+  --terminal-blue-soft: color-mix(in srgb, var(--brand-primary) 11%, var(--terminal-graphite-surface));
+  --terminal-surface: var(--terminal-graphite-bg);
+  --terminal-surface-2: var(--terminal-graphite-surface);
+  --terminal-border: color-mix(in srgb, var(--terminal-graphite-border) 82%, transparent);
+  background: var(--terminal-graphite-bg) !important;
+  color: var(--terminal-graphite-text);
+}
+
+.reference-terminal::before { background: none; }
+
+.reference-terminal > nav {
+  background: var(--terminal-graphite-bg) !important;
+  border-bottom-color: var(--terminal-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+}
+
+.reference-terminal .apple-terminal-grid { gap: 1px; background: var(--terminal-border); }
+
+.reference-terminal .apple-terminal-market,
+.reference-terminal .apple-terminal-order,
+.reference-terminal .apple-terminal-chart-column {
+  background: var(--terminal-graphite-surface) !important;
+  border-color: var(--terminal-border) !important;
+}
+
+.reference-terminal .apple-terminal-market > div:first-child,
+.reference-terminal .apple-terminal-order > div:first-child,
+.reference-terminal .chart-header {
+  background: var(--terminal-graphite-surface) !important;
+  border-color: var(--terminal-border) !important;
+  box-shadow: none !important;
+}
+
+.reference-terminal .apple-terminal-market > div:first-child::after,
+.reference-terminal .apple-terminal-order > div:first-child::after { display: none; }
+
+.reference-terminal .apple-terminal-market .reference-watch-card {
+  border-color: transparent !important;
+  border-radius: 8px;
+  background: transparent !important;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.reference-terminal .apple-terminal-market .reference-watch-card:hover,
+.reference-terminal .apple-terminal-market .reference-watch-card.is-selected {
+  border-color: color-mix(in srgb, var(--brand-primary) 32%, var(--terminal-border)) !important;
+  background: var(--terminal-blue-soft) !important;
+  transform: none;
+}
+
+.reference-terminal .apple-terminal-market .reference-watch-card:focus-visible,
+.reference-terminal .chart-header button:focus-visible,
+.reference-terminal .chart-timeframe-toolbar button:focus-visible,
+.reference-terminal .terminal-chart-toolbar button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+.reference-terminal .apple-terminal-chart-column > .chart-header { padding: 12px 14px 10px !important; }
+.reference-terminal .apple-terminal-chart-column .chart-timeframe-toolbar {
+  background: var(--terminal-graphite-bg) !important;
+  border-color: var(--terminal-border) !important;
+}
+
+.reference-terminal .terminal-chart-toolbar {
+  min-width: 0;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: var(--brand-primary) var(--terminal-graphite-bg);
+  scrollbar-width: thin;
+  background: var(--terminal-graphite-surface) !important;
+  border-top: 1px solid var(--terminal-border);
+  border-bottom: 1px solid var(--terminal-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.reference-terminal .terminal-chart-toolbar::-webkit-scrollbar { height: 4px; }
+.reference-terminal .terminal-chart-toolbar::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--brand-primary); }
+.reference-terminal .terminal-chart-toolbar > div[role="group"] { flex: 0 0 auto; flex-wrap: nowrap !important; gap: 6px; }
+.reference-terminal .terminal-chart-toolbar button { min-height: 32px; border-radius: 7px !important; }
+.reference-terminal .terminal-chart-toolbar .indicator-master-button {
+  background: var(--terminal-blue-soft) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 40%, var(--terminal-border)) !important;
+  color: var(--brand-primary) !important;
+  box-shadow: none !important;
+}
+
+.reference-terminal .apple-terminal-order {
+  background: var(--terminal-graphite-surface) !important;
+  box-shadow: none;
+}
+
+.reference-terminal .apple-terminal-order input,
+.reference-terminal .apple-terminal-order select,
+.reference-terminal .apple-terminal-order textarea {
+  border-color: var(--terminal-border) !important;
+  border-radius: 8px;
+  background: var(--terminal-graphite-bg) !important;
+  color: var(--terminal-graphite-text) !important;
+}
+
+.reference-terminal .apple-terminal-order input:focus,
+.reference-terminal .apple-terminal-order select:focus,
+.reference-terminal .apple-terminal-order textarea:focus {
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 16%, transparent) !important;
+}
+
+.reference-terminal .reference-chart-trade-dock {
+  border-top-color: var(--terminal-border);
+  background: var(--terminal-graphite-surface);
+}
+
+.reference-terminal .reference-quick-trade,
+.reference-terminal .reference-make-order {
+  min-height: 44px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.reference-terminal .reference-make-order {
+  border-color: color-mix(in srgb, var(--brand-primary) 45%, var(--terminal-border));
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--terminal-graphite-bg));
+  color: var(--brand-primary);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.reference-terminal .reference-make-order:hover:not(:disabled),
+.reference-terminal .reference-make-order:focus-visible {
+  border-color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 18%, var(--terminal-graphite-bg));
+  color: var(--terminal-graphite-text);
+}
+
+.reference-terminal .terminal-market-dock-quote-price,
+.reference-terminal .terminal-market-dock-quote-change { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 840px) {
+  .reference-terminal .apple-terminal-market,
+  .reference-terminal .apple-terminal-chart-column,
+  .reference-terminal .apple-terminal-order {
+    border-color: var(--terminal-border) !important;
+    border-radius: 12px;
+  }
+
+  .reference-terminal .apple-terminal-market { background: var(--terminal-graphite-surface) !important; }
+  .reference-terminal .apple-terminal-chart-column { background: var(--terminal-graphite-surface) !important; }
+  .reference-terminal .apple-terminal-order { box-shadow: none !important; }
+  .reference-terminal .chart-timeframe-toolbar { overscroll-behavior-inline: contain; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reference-terminal .apple-terminal-market .reference-watch-card,
+  .reference-terminal .reference-make-order { transition: none; }
+}
