@@ -92,30 +92,35 @@
 .participant-home-workspace {
   --font-sans: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --participant-home-bg: var(--terminal-graphite-bg);
+  --participant-home-surface: var(--terminal-graphite-surface);
+  --participant-home-text: var(--terminal-graphite-text);
+  --participant-home-muted: var(--terminal-graphite-muted);
+  --participant-home-brand: var(--brand-primary);
   font-family: var(--font-sans);
-  --background: var(--terminal-graphite-bg);
-  --foreground: var(--terminal-graphite-text);
-  --card: var(--terminal-graphite-surface);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --primary: var(--brand-primary);
-  --primary-foreground: var(--background);
-  --muted: var(--card);
-  --muted-foreground: var(--terminal-graphite-muted);
-  --secondary: color-mix(in srgb, var(--primary) 8%, var(--card));
-  --secondary-foreground: var(--primary);
-  --accent: color-mix(in srgb, var(--primary) 12%, var(--card));
-  --accent-foreground: var(--foreground);
+  --background: var(--participant-home-bg);
+  --foreground: var(--participant-home-text);
+  --card: var(--participant-home-surface);
+  --card-foreground: var(--participant-home-text);
+  --popover: var(--participant-home-surface);
+  --popover-foreground: var(--participant-home-text);
+  --primary: var(--participant-home-brand);
+  --primary-foreground: var(--participant-home-bg);
+  --muted: var(--participant-home-surface);
+  --muted-foreground: var(--participant-home-muted);
+  --secondary: color-mix(in srgb, var(--participant-home-brand) 9%, var(--participant-home-surface));
+  --secondary-foreground: var(--participant-home-brand);
+  --accent: color-mix(in srgb, var(--participant-home-brand) 13%, var(--participant-home-surface));
+  --accent-foreground: var(--participant-home-text);
   --destructive: var(--terminal-graphite-negative);
-  --destructive-foreground: var(--foreground);
+  --destructive-foreground: var(--participant-home-text);
   --success: var(--terminal-graphite-positive);
-  --success-foreground: var(--background);
-  --border: color-mix(in srgb, var(--muted-foreground) 18%, transparent);
+  --success-foreground: var(--participant-home-bg);
+  --border: color-mix(in srgb, var(--participant-home-muted) 19%, transparent);
   --input: var(--border);
-  --ring: var(--primary);
+  --ring: var(--participant-home-brand);
   color-scheme: dark;
-  color: var(--foreground);
+  color: var(--participant-home-text);
 }
 .participant-home-eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--primary); font-size: .875rem; font-weight: 500; line-height: 1.5; letter-spacing: .06em; }
 
@@ -232,14 +237,14 @@
 }
 
 /* Participant command center */
-.participant-command-workspace { position: relative; }
+.participant-command-workspace { position: relative; isolation: isolate; }
 .participant-command-label { color: var(--primary); font-family: var(--font-mono); font-size: .7rem; font-weight: 600; line-height: 1.5; letter-spacing: .11em; text-transform: uppercase; }
-.participant-command-intro { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
-.participant-command-top-grid { display: grid; gap: 1rem; min-width: 0; align-items: stretch; }
+.participant-command-intro { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; }
+.participant-command-top-grid { display: grid; gap: .875rem; min-width: 0; align-items: stretch; }
 .participant-command-market { overflow: hidden; }
 .participant-command-workspace :is(.participant-command-market, .participant-command-wallet, .participant-command-metric, .participant-command-actions, .participant-command-readiness) { box-shadow: none; }
 .participant-command-workspace :is(.participant-command-wallet, .participant-command-market, .participant-command-metric, .participant-command-actions, .participant-command-readiness) { border-color: var(--border); border-radius: 1rem; background: var(--card); }
-.participant-command-workspace .participant-command-wallet { border-color: color-mix(in srgb, var(--primary) 38%, var(--border)); background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 8%, var(--card)), var(--card) 68%); box-shadow: inset 0 1px color-mix(in srgb, var(--primary) 16%, transparent); }
+.participant-command-workspace .participant-command-wallet { border-color: color-mix(in srgb, var(--primary) 32%, var(--border)); background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card) 72%); box-shadow: inset 0 1px color-mix(in srgb, var(--primary) 13%, transparent); }
 .participant-command-workspace .participant-command-wallet [data-slot="card-header"], .participant-command-workspace .participant-command-wallet [data-slot="card-content"], .participant-command-workspace .participant-command-wallet [data-slot="card-footer"] { padding-inline: 1.25rem; }
 .participant-command-workspace .participant-command-wallet [data-slot="card-header"] { padding-top: 1.25rem; }
 .participant-command-workspace .participant-command-wallet [data-slot="card-content"] { gap: 1.5rem; }

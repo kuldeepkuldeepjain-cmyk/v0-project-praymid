@@ -3537,7 +3537,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
       </header>
 
       {/* ══ REFERENCE WATCHLIST ════════��══��════════════�������══════���══════����������═���═�����═������ */}
-      <div role="group" aria-label="Watchlist quotes" className="reference-watchlist terminal-watch-strip shrink-0 flex items-center gap-2 px-3 py-2 overflow-x-auto terminal-scroll">
+      <div id="watchlist" role="group" aria-label="Watchlist quotes" className="reference-watchlist terminal-watch-strip shrink-0 flex items-center gap-2 px-3 py-2 overflow-x-auto terminal-scroll">
         {watchlistSymbols.map(symbol => {
           const pair = pairs.find(p => p.symbol === symbol)
           if (!pair) return null

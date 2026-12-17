@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ChevronDown, Gift, Home, LayoutGrid, PlusCircle, Sparkles, TrendingUp, User, Wallet } from "lucide-react"
+import { ArrowDown, ArrowUp, Bell, ChevronDown, CircleHelp, Clock3, Gift, Home, LayoutGrid, PlusCircle, Settings2, Sparkles, TrendingUp, User, Wallet, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { dashboardText, useDashboardLanguage } from "@/lib/participant-dashboard-language"
 
@@ -21,6 +21,54 @@ const navItems = [
 ] as const
 
 const navigationGroups = ["Workspace", "Account"] as const
+
+const dockItems = [
+  { id: "trade", href: "/participant/dashboard?view=terminal", label: "Trade", icon: TrendingUp },
+  { id: "markets", href: "/participant/dashboard/predict", label: "Markets", icon: Sparkles },
+  { id: "wallet", href: "/participant/dashboard/add-funds", label: "Wallet", icon: Wallet },
+  { id: "history", href: "/participant/dashboard/activity", label: "History", icon: Clock3 },
+  { id: "profile", href: profileHref, label: "Profile", icon: User },
+] as const
+
+const quickActions = [
+  { label: "Add funds", href: "/participant/dashboard/add-funds", icon: PlusCircle },
+  { label: "Withdraw", href: "/participant/dashboard/payout", icon: Wallet },
+  { label: "Watchlist", href: "/participant/dashboard?view=terminal#watchlist", icon: Sparkles },
+  { label: "Open positions", href: "/participant/dashboard?view=terminal", icon: TrendingUp },
+  { label: "Notifications", href: "/participant/dashboard/settings/notifications", icon: Bell },
+  { label: "Support", href: "/participant/dashboard/settings/help", icon: CircleHelp },
+] as const
+
+const DOCK_ORDER_KEY = "elitefund-shortcut-dock-order"
+const DOCK_ORDER_EVENT = "elitefund:dock-order-change"
+const NOTIFICATION_COUNT_EVENT = "elitefund:unread-notification-count"
+const DEFAULT_DOCK_ORDER = dockItems.map((item) => item.id)
+const DEFAULT_DOCK_ORDER_SNAPSHOT = JSON.stringify(DEFAULT_DOCK_ORDER)
+
+const getDockOrderSnapshot = () => {
+  try {
+    const stored = window.localStorage.getItem(DOCK_ORDER_KEY)
+    if (!stored) return DEFAULT_DOCK_ORDER_SNAPSHOT
+    const parsed: unknown = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return DEFAULT_DOCK_ORDER_SNAPSHOT
+    const knownIds = new Set<string>(DEFAULT_DOCK_ORDER)
+    const validIds = parsed.filter((id): id is string => typeof id === "string" && knownIds.has(id))
+    return JSON.stringify([...new Set(validIds), ...DEFAULT_DOCK_ORDER.filter((id) => !validIds.includes(id))])
+  } catch {
+    return DEFAULT_DOCK_ORDER_SNAPSHOT
+  }
+}
+
+const subscribeToDockOrder = (callback: () => void) => {
+  window.addEventListener(DOCK_ORDER_EVENT, callback)
+  window.addEventListener("storage", callback)
+  return () => {
+    window.removeEventListener(DOCK_ORDER_EVENT, callback)
+    window.removeEventListener("storage", callback)
+  }
+}
+
+const getServerDockOrderSnapshot = () => DEFAULT_DOCK_ORDER_SNAPSHOT
 
 const subscribeToHydration = () => () => undefined
 const getHydrationSnapshot = () => true
@@ -55,13 +103,25 @@ export function DesktopDashboardNavigation() {
   const t = (key: Parameters<typeof dashboardText>[1]) => dashboardText(language, key)
   const pathname = usePathname() ?? ""
   const searchParams = useSearchParams()
-  const mobileNavigationRef = useRef<HTMLDivElement>(null)
   const [isMobileNavigationVisible, setIsMobileNavigationVisible] = useState(true)
   const isHydrated = useSyncExternalStore(
     subscribeToHydration,
     getHydrationSnapshot,
     getServerHydrationSnapshot,
   )
+  const dockOrder = JSON.parse(useSyncExternalStore(subscribeToDockOrder, getDockOrderSnapshot, getServerDockOrderSnapshot)) as string[]
+  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false)
+  const [isCustomizingDock, setIsCustomizingDock] = useState(false)
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+
+  useEffect(() => {
+    const updateUnreadCount = (event: Event) => {
+      const count = (event as CustomEvent<number>).detail
+      if (Number.isFinite(count)) setUnreadNotificationCount(Math.max(0, count))
+    }
+    window.addEventListener(NOTIFICATION_COUNT_EVENT, updateUnreadCount)
+    return () => window.removeEventListener(NOTIFICATION_COUNT_EVENT, updateUnreadCount)
+  }, [])
 
   const terminalActive = pathname === "/participant/dashboard" && searchParams.get("view") === "terminal"
 
@@ -76,76 +136,109 @@ export function DesktopDashboardNavigation() {
     return pathname === href || pathname.startsWith(`${href}/`)
   }
 
-  useEffect(() => {
-    if (!isHydrated || terminalActive) return
+  const moveDockItem = (id: string, direction: -1 | 1) => {
+    const from = dockOrder.indexOf(id)
+    const to = from + direction
+    if (from < 0 || to < 0 || to >= dockOrder.length) return
+    const next = [...dockOrder]
+    ;[next[from], next[to]] = [next[to], next[from]]
+    try {
+      window.localStorage.setItem(DOCK_ORDER_KEY, JSON.stringify(next))
+      window.dispatchEvent(new Event(DOCK_ORDER_EVENT))
+    } catch {
+      // Keep the current ordering unchanged when browser storage is unavailable.
+    }
+  }
 
-    const activeItem = mobileNavigationRef.current?.querySelector<HTMLElement>("[aria-current='page']")
-    activeItem?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      block: "nearest",
-      inline: "center",
-    })
-  }, [isHydrated, pathname, searchParams, terminalActive])
+  const triggerHaptic = () => {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(8)
+  }
 
   return (
     <>
-      <nav
+      <div
         id="participant-mobile-navigation"
-        aria-label={t("mobileNav")}
-        data-participant-mobile-navigation=""
-        className={cn(
-          "fixed left-1/2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 w-[calc(100%-1.5rem)] max-w-[32rem] -translate-x-1/2 overflow-hidden rounded-2xl border shadow-[0_18px_50px_rgba(0,0,0,0.38)] md:hidden",
-          (!isMobileNavigationVisible || terminalActive) && "hidden",
-        )}
-        style={{
-          background: "color-mix(in srgb, var(--terminal-graphite-surface) 94%, transparent)",
-          borderColor: "color-mix(in srgb, var(--brand-primary) 24%, var(--terminal-graphite-border))",
-          backdropFilter: "blur(22px) saturate(140%)",
-        }}
+        className={cn("fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-2xl px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden", (!isMobileNavigationVisible || terminalActive) && "hidden")}
       >
-        <div className="flex h-8 items-center justify-between border-b px-3" style={{ borderColor: "color-mix(in srgb, var(--brand-primary) 12%, var(--terminal-graphite-border))" }}>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[color:var(--terminal-graphite-muted)]">{t("shortcuts")}</span>
-          <button
-            type="button"
-            onClick={() => setIsMobileNavigationVisible(false)}
-            aria-label={t("hideShortcuts")}
-            title={t("hideShortcuts")}
-            aria-controls="participant-mobile-navigation"
-            className="inline-flex size-7 items-center justify-center text-[color:var(--terminal-graphite-muted)] transition hover:text-[color:var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
+        {isQuickActionsOpen ? (
+          <section
+            id="participant-quick-actions"
+            aria-label="Quick actions"
+            className="mb-3 overflow-hidden rounded-2xl border p-3 shadow-[0_20px_55px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+            style={{ background: "color-mix(in srgb, #07111f 94%, transparent)", borderColor: "rgba(198,168,107,0.28)" }}
           >
-            <ChevronDown className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-        <div
-          ref={mobileNavigationRef}
-          className="flex h-[4.25rem] snap-x snap-mandatory items-stretch overflow-x-auto overscroll-x-contain px-1.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ WebkitOverflowScrolling: "touch" }}
+            <div className="mb-2 flex items-center justify-between gap-2 px-1">
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-[color:var(--terminal-graphite-muted)]">Quick actions</h2>
+              <button type="button" onClick={() => setIsCustomizingDock((value) => !value)} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[#d4bf8a] transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]" aria-expanded={isCustomizingDock}>
+                <Settings2 className="size-4" aria-hidden="true" />{isCustomizingDock ? "Done" : "Reorder dock"}
+              </button>
+            </div>
+            {isCustomizingDock ? (
+              <ul className="flex flex-col gap-1" aria-label="Reorder main shortcuts">
+                {dockOrder.map((id, index) => {
+                  const item = dockItems.find((entry) => entry.id === id)
+                  if (!item) return null
+                  return (
+                    <li key={id} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-[color:var(--terminal-graphite-text)]">
+                      <item.icon className="size-4 text-[#d4bf8a]" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">{item.label}</span>
+                      <button type="button" onClick={() => moveDockItem(id, -1)} disabled={index === 0} aria-label={`Move ${item.label} earlier`} className="inline-flex size-10 items-center justify-center rounded-lg text-[color:var(--terminal-graphite-muted)] hover:bg-white/5 hover:text-[#d4bf8a] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]"><ArrowUp className="size-4" aria-hidden="true" /></button>
+                      <button type="button" onClick={() => moveDockItem(id, 1)} disabled={index === dockOrder.length - 1} aria-label={`Move ${item.label} later`} className="inline-flex size-10 items-center justify-center rounded-lg text-[color:var(--terminal-graphite-muted)] hover:bg-white/5 hover:text-[#d4bf8a] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]"><ArrowDown className="size-4" aria-hidden="true" /></button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {quickActions.map(({ label, href, icon: Icon }) => (
+                  <Link key={label} href={href} onClick={() => { setIsQuickActionsOpen(false); triggerHaptic() }} className="flex min-h-12 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.035] px-3 text-sm font-medium text-[color:var(--terminal-graphite-text)] transition hover:border-[#c6a86b]/35 hover:bg-white/[0.07] hover:text-[#e0c98d] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]">
+                    <Icon className="size-4 shrink-0 text-[#d4bf8a]" aria-hidden="true" />{label}
+                    {label === "Notifications" && unreadNotificationCount > 0 ? <span className="ml-auto min-w-5 rounded-full bg-[#c6a86b] px-1.5 text-center text-[10px] font-bold leading-5 text-[#09111d]">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span> : null}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {!isCustomizingDock ? (
+              <button type="button" onClick={() => { setIsMobileNavigationVisible(false); setIsQuickActionsOpen(false) }} className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-medium text-[color:var(--terminal-graphite-muted)] transition hover:bg-white/5 hover:text-[#e0c98d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]">
+                <ChevronDown className="size-4" aria-hidden="true" />Hide dock
+              </button>
+            ) : null}
+          </section>
+        ) : null}
+
+        <nav
+          aria-label={t("mobileNav")}
+          className="flex min-h-[4.35rem] items-center gap-1 rounded-2xl border p-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.46)] backdrop-blur-2xl"
+          style={{ background: "color-mix(in srgb, #07111f 94%, transparent)", borderColor: "rgba(198,168,107,0.25)", boxShadow: "0 14px 40px rgba(0,0,0,.46), inset 0 1px rgba(255,255,255,.04)" }}
         >
-          {navItems.map((item) => {
+          {dockOrder.map((id) => {
+            const item = dockItems.find((entry) => entry.id === id)
+            if (!item) return null
             const active = isActive(item.href)
             const Icon = item.icon
-
             return (
               <Link
-                key={item.href}
+                key={id}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="relative flex w-[4.35rem] shrink-0 snap-center flex-col items-center justify-center gap-1 px-1 text-center transition duration-200 hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
-                style={{ color: active ? "var(--brand-primary)" : "var(--terminal-graphite-muted)" }}
+                onClick={triggerHaptic}
+                className="group relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center transition duration-200 hover:bg-white/[0.04] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]"
+                style={{ color: active ? "#e0c98d" : "var(--terminal-graphite-muted)" }}
               >
-                <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110 drop-shadow-[0_0_8px_var(--brand-primary)]")} aria-hidden="true" />
-                <span className="w-full truncate text-[10px] font-semibold tracking-wide">{t(item.shortLabel)}</span>
-                {active ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-3 bottom-0.5 h-[3px] rounded-full bg-[color:var(--brand-primary)] shadow-[0_0_12px_var(--brand-primary)]"
-                  />
-                ) : null}
+                <Icon className={cn("size-5 transition-transform duration-200 group-hover:-translate-y-0.5", active && "drop-shadow-[0_0_9px_rgba(224,201,141,.46)]")} aria-hidden="true" />
+                <span className="w-full truncate text-[10px] font-semibold tracking-wide">{item.label}</span>
+                {active ? <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-[#c6a86b] shadow-[0_0_10px_rgba(198,168,107,.6)]" /> : null}
               </Link>
             )
           })}
-        </div>
-      </nav>
+          <button type="button" onClick={() => { setIsQuickActionsOpen((value) => !value); setIsCustomizingDock(false); triggerHaptic() }} aria-label={isQuickActionsOpen ? "Close quick actions" : "Open quick actions"} aria-expanded={isQuickActionsOpen} aria-controls="participant-quick-actions" className="relative flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[color:var(--terminal-graphite-muted)] transition hover:bg-white/[0.04] hover:text-[#e0c98d] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b]">
+            {isQuickActionsOpen ? <X className="size-5" aria-hidden="true" /> : <LayoutGrid className="size-5" aria-hidden="true" />}
+            <span className="text-[10px] font-semibold">More</span>
+            {unreadNotificationCount > 0 && !isQuickActionsOpen ? <span aria-label={`${unreadNotificationCount} unread notifications`} className="absolute right-1 top-1 size-2 rounded-full bg-[#e0c98d] shadow-[0_0_8px_rgba(224,201,141,.8)]" /> : null}
+          </button>
+        </nav>
+        <div className="sr-only" aria-live="polite">{unreadNotificationCount > 0 ? `${unreadNotificationCount} unread notifications` : ""}</div>
+      </div>
       {!isMobileNavigationVisible && !terminalActive ? (
         <button
           type="button"
@@ -153,40 +246,12 @@ export function DesktopDashboardNavigation() {
           aria-label={t("showShortcuts")}
           aria-controls="participant-mobile-navigation"
           aria-expanded={isMobileNavigationVisible}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl transition hover:border-[color:var(--brand-primary)] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)] md:hidden"
-          style={{ background: "color-mix(in srgb, var(--terminal-graphite-surface) 94%, transparent)", borderColor: "color-mix(in srgb, var(--brand-primary) 26%, var(--terminal-graphite-border))" }}
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl transition hover:border-[#c6a86b] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b] lg:hidden"
+          style={{ background: "color-mix(in srgb, #07111f 94%, transparent)", borderColor: "rgba(198,168,107,0.3)" }}
         >
-          <LayoutGrid className="size-4" aria-hidden="true" />
-          {t("shortcuts")}
+          <LayoutGrid className="size-4" aria-hidden="true" />{t("shortcuts")}
         </button>
       ) : null}
-
-      <nav
-        aria-label={t("dashboardNav")}
-        className="hidden shrink-0 border-t md:block lg:hidden"
-        style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)" }}
-      >
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-around px-2">
-          {navItems.map((item) => {
-            const active = isActive(item.href)
-            const Icon = item.icon
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className="group relative flex h-full min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-center transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-primary)]"
-                style={{ color: active ? "var(--brand-primary)" : "var(--terminal-graphite-muted)" }}
-              >
-                <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110 drop-shadow-[0_0_8px_var(--brand-primary)]")} aria-hidden="true" />
-                <span className="truncate text-sm font-semibold tracking-wide">{t(item.shortLabel)}</span>
-                {active ? <span aria-hidden="true" className="absolute inset-x-4 bottom-1 h-[3px] rounded-full bg-[color:var(--brand-primary)] shadow-[0_0_12px_var(--brand-primary)]" /> : null}
-              </Link>
-            )
-          })}
-        </div>
-      </nav>
 
       <aside
         dir={language === "ar" ? "rtl" : "ltr"}
