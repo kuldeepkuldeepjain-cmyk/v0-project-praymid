@@ -145,7 +145,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
   useEffect(() => {
     if (!isOpen) return
     setStep("form")
-    setAmount(Number.isFinite(initialAmount) && initialAmount !== undefined && initialAmount >= 5 && initialAmount <= 100_000 ? String(initialAmount) : "")
+    setAmount(Number.isFinite(initialAmount) && initialAmount !== undefined && initialAmount >= 5 && initialAmount <= 100_000 ? String(initialAmount) : "5")
     setTxHash("")
     setNote("")
     setPromoCode("")
@@ -196,10 +196,11 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
         const requiresRestart = response.ok && data.fundedRestartRequired === true
         setFundedRestartRequired(requiresRestart)
         if (requiresRestart) {
-          setAmount("")
+          setAmount(initialFundingMode === "actual" ? "5" : "50")
           setFundingMode(initialFundingMode === "actual" ? "actual" : "funded")
         } else if (available && (initialFundingMode === "funded" || (initialFundingMode !== "actual" && (openFundedTier || isInitialFundedTopUp)))) {
           setFundingMode("funded")
+          setAmount((current) => current === "5" ? "50" : current)
         }
       } catch {
         setFundedTierEligibility(false)
@@ -440,7 +441,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
                             {FUNDED_PLANS.map(({ topUpAmount, baseAmount }) => <ToggleGroupItem key={topUpAmount} value={String(topUpAmount)} onClick={() => { setFundingMode("funded"); setPaymentMethod("inr"); setNetwork("INR"); setAmount(String(topUpAmount)) }}><strong>${topUpAmount.toLocaleString()} payment</strong><span>${baseAmount.toLocaleString()} funded</span></ToggleGroupItem>)}
                           </ToggleGroup>
                         ) : null}
-                        <Button type="button" variant="outline" className="funding-normal-option" data-active={fundingMode === "actual"} aria-pressed={fundingMode === "actual"} onClick={() => { setFundingMode("actual"); setAmount("") }} disabled={step === "submitting" || (fundedRestartRequired && !canUseFundedTier)}>
+                        <Button type="button" variant="outline" className="funding-normal-option" data-active={fundingMode === "actual"} aria-pressed={fundingMode === "actual"} onClick={() => { setFundingMode("actual"); setAmount("5") }} disabled={step === "submitting" || (fundedRestartRequired && !canUseFundedTier)}>
                           <span><strong>{fundedRestartRequired ? "Start Normal account" : "Normal Add Fund"}</strong><small>{fundedRestartRequired ? "Your deposit becomes the new Normal account balance after approval." : "Add your selected amount to your trading wallet."}</small></span>{fundingMode === "actual" && <CheckCircle2 data-icon="inline-end" />}
                         </Button>
                         {fundedRestartRequired && <Button asChild variant="outline"><Link href="/participant/dashboard/challenge#challenge-plans-heading">Choose a Challenge account instead</Link></Button>}
