@@ -25,6 +25,10 @@ export function UserNotificationsBell({ userEmail }: { userEmail: string }) {
   const { toast } = useToast()
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("elitefund:unread-notification-count", { detail: unreadCount }))
+  }, [unreadCount])
+
+  useEffect(() => {
     if (userEmail) {
       fetchNotifications()
 
