@@ -111,7 +111,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
   const [copiedAddress, setCopiedAddress] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
   const [network, setNetwork] = useState<"ALL" | "TRC20" | "BEP20" | "ERC20" | "INR">("ALL")
-  const [paymentMethod, setPaymentMethod] = useState<"crypto" | "inr">("crypto")
+  const [paymentMethod, setPaymentMethod] = useState<"crypto" | "inr">("inr")
   const { data: paymentSettings, error: settingsError, isLoading: loadingAddress, isValidating: refreshingSettings, mutate: retrySettings } = useSWR(isOpen ? "/api/public/settings" : null, loadPaymentSettings, { revalidateOnFocus: false, shouldRetryOnError: false })
   const settings = settingsError ? undefined : paymentSettings
   const walletAddresses = { TRC20: settings?.trc20_address || null, BEP20: settings?.bep20_address || settings?.topup_address || null, ERC20: settings?.erc20_address || null }
@@ -155,7 +155,8 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
     setCopiedAddress(false)
     setErrorMessage("")
     setNetwork("ALL")
-    setPaymentMethod("crypto")
+    setPaymentMethod("inr")
+    setNetwork("INR")
     setFundingMode("actual")
     setFundedTierEligibility(null)
     setFundedRestartRequired(false)
@@ -448,12 +449,13 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
                     )}
 
                     <Field>
-                      <FieldLabel>Payment method</FieldLabel>
+                      <FieldLabel>How would you like to pay?</FieldLabel>
+                      <FieldDescription>Paying from India? INR via UPI or bank is the easiest option.</FieldDescription>
                       <ToggleGroup type="single" variant="outline" className="funding-choice-group funding-method-group" aria-label="Payment method" value={paymentMethod} disabled={step === "submitting"}>
-                        <ToggleGroupItem value="inr" onClick={() => { setPaymentMethod("inr"); setNetwork("INR") }}><Landmark data-icon="inline-start" /><span className="funding-method-copy"><strong>UPI / Bank transfer</strong><span>Pay in INR</span></span></ToggleGroupItem>
-                        <ToggleGroupItem value="crypto" onClick={() => { setPaymentMethod("crypto"); setNetwork("ALL") }}><Wallet data-icon="inline-start" /><span className="funding-method-copy"><strong>USDT / Crypto</strong><span>Choose your network</span></span></ToggleGroupItem>
+                        <ToggleGroupItem value="inr" className="funding-inr-option" onClick={() => { setPaymentMethod("inr"); setNetwork("INR") }}><Landmark data-icon="inline-start" /><span className="funding-method-copy"><strong>INR · UPI / Bank</strong><span>Pay in rupees with UPI or bank transfer</span></span><span className="funding-method-recommended">Recommended</span></ToggleGroupItem>
+                        <ToggleGroupItem value="crypto" onClick={() => { setPaymentMethod("crypto"); setNetwork("ALL") }}><Wallet data-icon="inline-start" /><span className="funding-method-copy"><strong>USDT · Crypto</strong><span>Send from a crypto wallet</span></span></ToggleGroupItem>
                       </ToggleGroup>
-                      {paymentMethod === "inr" && <FieldDescription>Payouts are sent to the same account used to add funds.</FieldDescription>}
+                      {paymentMethod === "inr" && <FieldDescription>Your exact INR total is shown before you pay. Payouts are sent to the same account used to add funds.</FieldDescription>}
                     </Field>
 
                     <Field data-invalid={Boolean(amount && !isAmountValid)}>

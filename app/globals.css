@@ -649,6 +649,8 @@
 .funding-method-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .funding-method-copy strong { color: var(--foreground); font-size: 14px; font-weight: 500; }
 .funding-method-copy span { color: var(--muted-foreground); font-size: 14px; }
+.participant-funding-workspace .funding-inr-option[data-state="on"] { border: 2px solid var(--brand-primary) !important; background: color-mix(in srgb, var(--brand-primary) 12%, var(--background)) !important; }
+.funding-method-recommended { flex: 0 0 auto; border-radius: 999px; background: color-mix(in srgb, var(--brand-primary) 16%, var(--background)); color: var(--brand-primary); padding: 3px 8px; font-size: 12px; font-weight: 600; line-height: 1.4; }
 .participant-funding-workspace .funding-tier-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .participant-funding-workspace .funding-tier-group [data-slot="toggle-group-item"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .funding-tier-group span { color: var(--muted-foreground); font-size: 14px; font-weight: 400; }
