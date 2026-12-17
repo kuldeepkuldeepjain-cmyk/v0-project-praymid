@@ -7,7 +7,7 @@ import useSWR from "swr"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import {
-  TrendingUp, ChevronRight, ArrowUpRight, Send, Wallet, Gift,
+  TrendingUp, ChevronRight, ArrowUpRight, ArrowLeftRight, Send, Wallet, Gift,
   AlertTriangle, Clock, Mail, Bell, X, History, Settings,
   CreditCard, HelpCircle, LogOut, Smartphone, Sparkles, User,
   AlertCircle, Home, LayoutGrid, Plus, PlusCircle, MessageCircle, Menu, Search,
@@ -1523,6 +1523,9 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
 
   const [showFrozenModal, setShowFrozenModal] = useState(false)
   const [showTopUpModal, setShowTopUpModal] = useState(false)
+  const [showAccountSwitchDialog, setShowAccountSwitchDialog] = useState(false)
+  const [selectedAccountType, setSelectedAccountType] = useState("normal")
+  const [isSwitchingAccount, setIsSwitchingAccount] = useState(false)
   const [topUpIsFundedAccount, setTopUpIsFundedAccount] = useState(false)
   const [isInitialFundedTopUp, setIsInitialFundedTopUp] = useState(false)
   const [selectedFundedPlanFee, setSelectedFundedPlanFee] = useState<number | undefined>()
@@ -1651,6 +1654,26 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
     }
   }
 
+  const handleAccountSwitch = async () => {
+    if (isSwitchingAccount) return
+    setIsSwitchingAccount(true)
+    try {
+      const response = await participantFetch("/api/participant/switch-account", {
+        method: "POST",
+        body: JSON.stringify({ accountType: selectedAccountType }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.message || "Unable to switch accounts.")
+      setShowAccountSwitchDialog(false)
+      toast({ title: "Account switched", description: `Your account is now ${selectedAccountType === "normal" ? "Normal" : selectedAccountType === "funded" ? "Funded" : "Challenge"}.` })
+      await refreshParticipantData()
+    } catch (error) {
+      toast({ title: "Account not switched", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" })
+    } finally {
+      setIsSwitchingAccount(false)
+    }
+  }
+
   const accountBreach = getAccountBreach(participantData)
   const walletBalance = accountBreach ? 0 : Number(participantData?.account_balance) || 0
   const [terminalStats, setTerminalStats] = useState({ equity: walletBalance, openPnl: 0, openPnlPct: 0 })
@@ -1744,6 +1767,50 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
 
   return (
     <div className="page-fade-enter w-full overflow-x-hidden min-h-screen min-h-dvh">
+      {showAccountSwitchDialog && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !isSwitchingAccount) setShowAccountSwitchDialog(false) }}
+          onKeyDown={(event) => { if (event.key === "Escape" && !isSwitchingAccount) setShowAccountSwitchDialog(false) }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="account-switch-title"
+            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl sm:p-6"
+            style={{ background: "var(--terminal-graphite-surface)", borderColor: "var(--terminal-graphite-border)", color: "var(--foreground)" }}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="account-switch-title" className="text-lg font-semibold">Switch account type</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">Switch between Normal, Funded, and Challenge accounts. Your account and bonus balances must both be $0.00, with no open trades or pending deposits or payouts.</p>
+              </div>
+              <button type="button" onClick={() => setShowAccountSwitchDialog(false)} disabled={isSwitchingAccount} className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Close account switch dialog">
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+            <label htmlFor="account-switch-type" className="mt-5 block text-sm font-medium">Choose account type</label>
+            <select
+              id="account-switch-type"
+              autoFocus
+              value={selectedAccountType}
+              onChange={(event) => setSelectedAccountType(event.target.value)}
+              disabled={isSwitchingAccount}
+              className="mt-2 h-11 w-full rounded-lg border bg-background px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="normal" disabled={normalizedAccountType === "normal" || normalizedAccountType === "normalaccount"}>Normal Account</option>
+              <option value="funded" disabled={isFundedAccount}>Funded Account</option>
+              <option value="challenge" disabled={isChallengeAccount}>Challenge Account</option>
+            </select>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" onClick={() => setShowAccountSwitchDialog(false)} disabled={isSwitchingAccount}>Cancel</Button>
+              <Button type="button" onClick={handleAccountSwitch} disabled={isSwitchingAccount}>
+                {isSwitchingAccount ? "Switching…" : "Switch account"}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
       {isChallengeAccount && <ChallengeStatusCard onStatusChange={syncChallengeStatus} onFundedActivation={() => { void refreshParticipantData() }} />}
       {isFundedAccount && fundedDrawdownSnapshot && (
         <div
@@ -1941,6 +2008,24 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
       <main className={activeTab === "trading" ? "hidden" : "pb-6"} style={{ background: "transparent" }}>
         {activeTab === "dashboard" && (
           <>
+            <section className="mx-auto mt-4 flex w-full max-w-7xl flex-col gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-card-foreground sm:flex-row sm:items-center sm:justify-between md:px-6" aria-label="Account type and switching">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current account</p>
+                <p className="mt-1 text-sm font-semibold">{isChallengeAccount ? "Challenge Account" : isFundedAccount ? "Funded Account" : "Normal Account"}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => {
+                  setSelectedAccountType(isFundedAccount || isChallengeAccount ? "normal" : "funded")
+                  setShowAccountSwitchDialog(true)
+                }}
+              >
+                <ArrowLeftRight data-icon="inline-start" />
+                Switch account
+              </Button>
+            </section>
             {dashboardError && (
               <div role="alert" className="mx-auto mt-4 flex max-w-7xl flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground">
                 <span>Account figures could not be refreshed. Values shown may be out of date.</span>
@@ -2330,7 +2415,6 @@ function QueuePositionRing({ position = 47, totalInQueue = 100 }: { position?: n
                 )}
               </div>
             </Link>
-
             <div className="elite-terminal-section-label">Workspace</div>
             <nav className="elite-terminal-nav" aria-label="Terminal navigation links">
               <Link href="/participant/dashboard" onClick={() => { setActiveTab("dashboard"); closeTerminalSidebar(false) }} className="elite-terminal-nav-item is-active" aria-current="page">
