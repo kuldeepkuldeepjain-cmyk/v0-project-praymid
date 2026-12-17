@@ -158,6 +158,7 @@ export function DesktopDashboardNavigation() {
     <>
       <div
         id="participant-mobile-navigation"
+        data-participant-mobile-navigation
         className={cn("fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-2xl px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden", (!isMobileNavigationVisible || terminalActive) && "hidden")}
       >
         {isQuickActionsOpen ? (
@@ -246,6 +247,7 @@ export function DesktopDashboardNavigation() {
           aria-label={t("showShortcuts")}
           aria-controls="participant-mobile-navigation"
           aria-expanded={isMobileNavigationVisible}
+          data-participant-mobile-shortcuts
           className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-50 inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-[color:var(--terminal-graphite-text)] shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl transition hover:border-[#c6a86b] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c6a86b] lg:hidden"
           style={{ background: "color-mix(in srgb, #07111f 94%, transparent)", borderColor: "rgba(198,168,107,0.3)" }}
         >
