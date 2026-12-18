@@ -81,7 +81,7 @@ export function FundingPaymentInstructions({ paymentMethod, network, inrRate, in
       ) : selectedWalletAddress ? (
         <>
           <div className="funding-transfer-heading">
-            <Badge variant="outline">{network === "ALL" ? "All networks" : network}</Badge>
+            <Badge variant="outline">{network}</Badge>
             <span className="text-sm text-muted-foreground">USDT only</span>
           </div>
           <div className="funding-crypto-qr">
@@ -140,7 +140,7 @@ export function FundingReviewSummary({ currentBalance, parsedAmount, payableAmou
         <dl className="funding-summary-list">
           {!isSubmitted && <div><dt>Current balance</dt><dd>${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd></div>}
           <div><dt>Funding amount</dt><dd>{formatAmount(parsedAmount)}</dd></div>
-          <div><dt>Method</dt><dd>{paymentMethod === "inr" ? "UPI / Bank" : `USDT · ${network === "ALL" ? "All networks" : network}`}</dd></div>
+          <div><dt>Method</dt><dd>{paymentMethod === "inr" ? "UPI / Bank" : `USDT · ${network}`}</dd></div>
           {promoCode && <div><dt>Promo savings <span className="funding-promo-label">{promoCode}</span></dt><dd className="text-primary">-${promoDiscountAmount.toFixed(2)}</dd></div>}
         </dl>
         <Separator />
@@ -154,7 +154,7 @@ export function FundingReviewSummary({ currentBalance, parsedAmount, payableAmou
         </div>
       </CardContent>
       <CardFooter>
-        <p className="funding-inline-note"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" /><span>{isSubmitted ? "Pending review · Instant Approval after manual review" : "Instant Approval after manual review"}</span></p>
+        <p className="funding-inline-note"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" /><span>{isSubmitted ? "Pending review · credit follows manual verification" : "Payment reference reviewed manually before credit"}</span></p>
       </CardFooter>
     </Card>
   )

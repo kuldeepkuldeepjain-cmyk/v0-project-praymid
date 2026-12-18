@@ -574,8 +574,10 @@
 .participant-funding-workspace a:focus-visible,
 .participant-funding-workspace select:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .funding-landing { min-height: 100dvh; }
-.funding-checkout-page { display: flex; flex-direction: column; width: min(100%, 960px); min-height: 100dvh; margin-inline: auto; background: var(--background); color: var(--foreground); }
-.funding-checkout-page .funding-checkout-heading h1 { font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.035em; }
+.funding-checkout-page { display: flex; flex-direction: column; width: min(100%, 1040px); min-height: 100dvh; margin-inline: auto; padding-bottom: 32px; background: var(--background); color: var(--foreground); }
+.funding-checkout-page .funding-checkout-header { padding: 28px 24px 20px; }
+.funding-checkout-page .funding-checkout-heading h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 600; line-height: 1.2; letter-spacing: -.04em; }
+.funding-checkout-page .funding-progress { padding-inline: 24px; }
 .funding-checkout-page .funding-checkout-heading > p:last-child { max-width: 520px; color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
 .funding-checkout-page .funding-checkout-scroll { flex: none; overflow: visible; scrollbar-gutter: auto; }
 .funding-checkout-page .funding-checkout-footer { position: sticky; bottom: 0; padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
@@ -593,7 +595,8 @@
   .terminal-page:has(.funding-checkout-page, .payout-review-page) :is(.participant-global-mobile-nav, [data-participant-mobile-navigation], [data-participant-mobile-shortcuts]) { display: none; }
   /* Target the content hook, not an escaped responsive utility class. */
   .terminal-page:has(.funding-checkout-page, .payout-review-page) main.participant-dashboard-content { padding-bottom: 0; }
-  .funding-checkout-page .funding-checkout-header { padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+  .funding-checkout-page .funding-checkout-header { padding-top: max(20px, env(safe-area-inset-top, 0px)); padding-inline: 16px; }
+  .funding-checkout-page .funding-progress { padding-inline: 16px; }
   .funding-checkout-page .funding-checkout-grid { gap: 16px; }
   .funding-checkout-page .funding-checkout-actions > button { width: 100%; min-width: 0; }
   .payout-workspace .payout-content { gap: 20px; padding-inline: 16px; }

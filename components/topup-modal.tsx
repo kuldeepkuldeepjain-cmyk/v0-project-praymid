@@ -110,7 +110,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
   const [applyingPromo, setApplyingPromo] = useState(false)
   const [copiedAddress, setCopiedAddress] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
-  const [network, setNetwork] = useState<"ALL" | "TRC20" | "BEP20" | "ERC20" | "INR">("ALL")
+  const [network, setNetwork] = useState<"TRC20" | "BEP20" | "ERC20" | "INR">("INR")
   const [paymentMethod, setPaymentMethod] = useState<"crypto" | "inr">("inr")
   const { data: paymentSettings, error: settingsError, isLoading: loadingAddress, isValidating: refreshingSettings, mutate: retrySettings } = useSWR(isOpen ? "/api/public/settings" : null, loadPaymentSettings, { revalidateOnFocus: false, shouldRetryOnError: false })
   const settings = settingsError ? undefined : paymentSettings
@@ -154,7 +154,6 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
     setApplyingPromo(false)
     setCopiedAddress(false)
     setErrorMessage("")
-    setNetwork("ALL")
     setPaymentMethod("inr")
     setNetwork("INR")
     setFundingMode("actual")
@@ -242,7 +241,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
             const key = `crypto:${network}:${amount}:${fundingMode}:${url}`
             if (!loggedQrEventsRef.current.has(key)) {
               loggedQrEventsRef.current.add(key)
-              logFundingActivity({ event: "funding_qr_created", paymentMethod: "crypto", network: network === "ALL" ? "BEP20" : network, amount: Number(amount) })
+              logFundingActivity({ event: "funding_qr_created", paymentMethod: "crypto", network, amount: Number(amount) })
             }
           }
         }
@@ -404,8 +403,8 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
   const checkoutProgress = step === "success" ? 3 : isAmountValid && txHash.trim() ? 2 : isAmountValid ? 1 : 0
 
   const checkoutDescription = step === "success"
-    ? fundedRestartRequired ? "Your restart payment is under review. Your balance remains $0.00 until approval." : "Your payment reference has been sent for review."
-    : fundedRestartRequired ? "Buy a new Funded or Challenge plan, or deposit into a new Normal account. Your trading balance stays at $0.00 until approval." : "Choose your amount, transfer your payment, and submit the reference."
+    ? fundedRestartRequired ? "Your restart payment is under review. Your balance remains $0.00 until approval." : "Your payment reference has been sent for manual review."
+    : fundedRestartRequired ? "Buy a new Funded or Challenge plan, or deposit into a new Normal account. Your trading balance stays at $0.00 until approval." : "Transfer by UPI, bank, or USDT, then submit your payment reference for manual review."
 
   const content = (
     <>
@@ -451,10 +450,10 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
 
                     <Field>
                       <FieldLabel>How would you like to pay?</FieldLabel>
-                      <FieldDescription>Paying from India? INR via UPI or bank is the easiest option.</FieldDescription>
+                      <FieldDescription>Choose a direct transfer method. Your payment is credited after the team verifies your reference.</FieldDescription>
                       <ToggleGroup type="single" variant="outline" className="funding-choice-group funding-method-group" aria-label="Payment method" value={paymentMethod} disabled={step === "submitting"}>
-                        <ToggleGroupItem value="inr" className="funding-inr-option" onClick={() => { setPaymentMethod("inr"); setNetwork("INR") }}><Landmark data-icon="inline-start" /><span className="funding-method-copy"><strong>INR · UPI / Bank</strong><span>Pay in rupees with UPI or bank transfer</span></span><span className="funding-method-recommended">Recommended</span></ToggleGroupItem>
-                        <ToggleGroupItem value="crypto" onClick={() => { setPaymentMethod("crypto"); setNetwork("ALL") }}><Wallet data-icon="inline-start" /><span className="funding-method-copy"><strong>USDT · Crypto</strong><span>Send from a crypto wallet</span></span></ToggleGroupItem>
+                        <ToggleGroupItem value="inr" className="funding-inr-option" onClick={() => { setPaymentMethod("inr"); setNetwork("INR") }}><Landmark data-icon="inline-start" /><span className="funding-method-copy"><strong>INR · UPI or bank</strong><span>Transfer in rupees using the displayed details</span></span><span className="funding-method-recommended">Recommended</span></ToggleGroupItem>
+                        <ToggleGroupItem value="crypto" onClick={() => { setPaymentMethod("crypto"); setNetwork("BEP20") }}><Wallet data-icon="inline-start" /><span className="funding-method-copy"><strong>USDT · Crypto</strong><span>Send USDT on a supported network</span></span></ToggleGroupItem>
                       </ToggleGroup>
                       {paymentMethod === "inr" && <FieldDescription>Your exact INR total is shown before you pay. Payouts are sent to the same account used to add funds.</FieldDescription>}
                     </Field>
@@ -490,10 +489,9 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
                       <Field>
                         <FieldLabel htmlFor="topup-network">Deposit Network <span aria-hidden="true">*</span></FieldLabel>
                         <select id="topup-network" value={network} onChange={(event) => setNetwork(event.target.value as typeof network)} disabled={step === "submitting"} className="w-full border px-3" aria-required="true" aria-describedby="topup-network-help">
-                          <option value="ALL">All networks</option>
-                          <option value="TRC20">TRC20 (TRON)</option>
-                          <option value="BEP20">BEP20 (BSC)</option>
-                          <option value="ERC20">ERC20 (Ethereum)</option>
+                          <option value="TRC20" disabled={!walletAddresses.TRC20}>TRC20 (TRON){!walletAddresses.TRC20 ? " — unavailable" : ""}</option>
+                          <option value="BEP20" disabled={!walletAddresses.BEP20}>BEP20 (BSC){!walletAddresses.BEP20 ? " — unavailable" : ""}</option>
+                          <option value="ERC20" disabled={!walletAddresses.ERC20}>ERC20 (Ethereum){!walletAddresses.ERC20 ? " — unavailable" : ""}</option>
                         </select>
                         <FieldDescription id="topup-network-help">Select the USDT network used for your transfer.</FieldDescription>
                       </Field>
@@ -511,7 +509,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
                 )}
 
 
-                <FundingSection number={3} title="Confirm your transfer" description="Already paid? Add your payment reference so the team can verify it.">
+                <FundingSection number={3} title="Submit for verification" description="After your transfer is complete, enter its reference. Your balance updates only after approval.">
                   <FieldGroup>
                     <Field data-invalid={errorMessage === "Please enter your transaction hash" && !txHash.trim()}>
                       <FieldLabel htmlFor="topup-txhash">Transaction Hash / UPI Transaction ID <span aria-hidden="true">*</span></FieldLabel>
@@ -549,7 +547,7 @@ export function FundingCheckout({ isOpen, onClose, currentBalance, userId, userE
             <div className="funding-checkout-actions">
               <div className="funding-footer-total"><p>Payment due</p><strong>{Number.isFinite(payableAmount) && payableAmount > 0 ? paymentMethod === "inr" ? `₹${(payableAmount * inrRate).toLocaleString("en-IN", { maximumFractionDigits: 2 })} INR` : `$${payableAmount.toFixed(2)} USDT` : "—"}</strong></div>
               <Button type="button" onClick={handleSubmit} disabled={step === "submitting" || (fundedRestartRequired && (!isAmountValid || !txHash.trim()))} className="funding-primary-action h-12">
-                {step === "submitting" ? <><Loader2 data-icon="inline-start" className="animate-spin" />Submitting...</> : <><Send data-icon="inline-start" />Submit Request</>}
+                {step === "submitting" ? <><Loader2 data-icon="inline-start" className="animate-spin" />Submitting...</> : <><Send data-icon="inline-start" />Submit for review</>}
               </Button>
             </div>
           )}
