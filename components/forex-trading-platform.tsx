@@ -1609,7 +1609,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const [walletBalance, setWalletBalance] = useState(externalBalance)
   // Prevent external balance props from overwriting server-confirmed balance updates
   const suppressExternalSync = useRef(false)
-  const [balanceLoaded, setBalanceLoaded] = useState(externalBalance > 0)
+  const [balanceLoaded, setBalanceLoaded] = useState(Number.isFinite(externalBalance))
   const [mobileTab, setMobileTab]     = useState<"market" | "chart" | "order" | "portfolio" | "account">("chart")
   const [isCompactViewport, setIsCompactViewport] = useState(false)
   const [isPhoneViewport, setIsPhoneViewport] = useState(false)
@@ -1852,7 +1852,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   useEffect(() => {
     if (suppressExternalSync.current) return
     setWalletBalance(externalBalance)
-    if (externalBalance > 0) setBalanceLoaded(true)
+    setBalanceLoaded(Number.isFinite(externalBalance))
   }, [externalBalance])
 
   // ── Toast helpers ──────────────────────────────────────────────────────────
@@ -2716,7 +2716,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   return
   }
   if (walletBalance < margin) {
-    showToast("error", `Need $${margin.toFixed(2)}, have $${walletBalance.toFixed(2)}`)
+    showToast("error", "Insufficient balance. Add funds to trade.")
     setMobileTab("order")
     return
   }
@@ -3113,7 +3113,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     : null
   const validationError = lotSizeError ?? pendingPriceError ?? stopLossError ?? takeProfitError ?? trailingStopError
   const marginError = orderType === "market" && estimatedMargin > walletBalance
-    ? `Insufficient balance — need $${estimatedMargin.toFixed(2)}, have $${walletBalance.toFixed(2)}.`
+    ? "Insufficient balance. Add funds to trade."
     : null
   const orderFormIssue = tradingLocked
     ? "Trading is disabled for this account."
@@ -4731,10 +4731,15 @@ setSelectedPair(p)
 		                )}
 
 		                {orderFormIssue && (
-		                  <div id="order-submit-message" className="mobile-order-warning flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2.5 text-[11px] leading-relaxed text-rose-200" role="alert" aria-live="polite">
-		                    <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-		                    <span>{orderFormIssue}</span>
-		                  </div>
+                            <div id="order-submit-message" className="mobile-order-warning flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2.5 text-[11px] leading-relaxed text-rose-200" role="alert" aria-live="polite">
+                              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                              <span>{orderFormIssue}</span>
+                              {marginError && onAddFunds && (
+                                <button type="button" onClick={onAddFunds} className="shrink-0 rounded-md border border-rose-200/30 px-2 py-1 font-semibold hover:bg-rose-200/10">
+                                  Add funds
+                                </button>
+                              )}
+                            </div>
 		                )}
 
 		                {/* Place order */}
