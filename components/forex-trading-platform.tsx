@@ -1630,7 +1630,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const pairSearchRef = useRef<HTMLInputElement>(null)
   const headerPairSearchRef = useRef<HTMLInputElement>(null)
   const [equityHistory, setEquityHistory] = useState<number[]>([])
-  const [isDarkTheme, setIsDarkTheme] = useState(false)
+  const [isDarkTheme, setIsDarkTheme] = useState(true)
   const [themeReady, setThemeReady] = useState(false)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const [chartLayout, setChartLayout] = useState<"single" | "grid">("single")
@@ -1760,7 +1760,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   useEffect(() => {
   setThemeReady(true)
     try {
-      const saved = window.localStorage.getItem("trade-terminal-theme-v2")
+      const saved = window.localStorage.getItem("trade-terminal-theme")
       if (saved) setIsDarkTheme(saved === "dark")
     } catch {}
     try {
@@ -1777,7 +1777,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   }, [])
 
   useEffect(() => {
-    if (themeReady) window.localStorage.setItem("trade-terminal-theme-v2", isDarkTheme ? "dark" : "light")
+    if (themeReady) window.localStorage.setItem("trade-terminal-theme", isDarkTheme ? "dark" : "light")
   }, [isDarkTheme, themeReady])
 
   useEffect(() => {

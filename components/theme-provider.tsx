@@ -20,21 +20,28 @@ const ThemeContext = React.createContext<{
 
 export function ThemeProvider({
   children,
+  defaultTheme = "light",
   attribute = "class",
   storageKey = "elite-fund-theme",
 }: ThemeProviderProps) {
-  const setTheme = React.useCallback((_theme: string) => {}, [])
+  const [theme, setTheme] = React.useState(defaultTheme)
+
+  React.useEffect(() => {
+    const savedTheme = window.localStorage.getItem(storageKey)
+    if (savedTheme === "light" || savedTheme === "dark") {
+      setTheme(savedTheme)
+    }
+  }, [storageKey])
 
   React.useEffect(() => {
     if (attribute === "class") {
-      document.documentElement.classList.remove("dark")
-      document.documentElement.style.colorScheme = "light"
+      document.documentElement.classList.toggle("dark", theme === "dark")
     }
-    window.localStorage.setItem(storageKey, "light")
-  }, [attribute, storageKey])
+    window.localStorage.setItem(storageKey, theme)
+  }, [theme, attribute, storageKey])
 
   return (
-    <ThemeContext.Provider value={{ theme: "light", setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   )
