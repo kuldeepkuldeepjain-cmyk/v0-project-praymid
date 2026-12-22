@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg'
 
 // Call while holding the participant lock. Reopening on the same UTC date
 // temporarily removes that date until the account is flat again.
-export async function refreshChallengeDays(client: PoolClient, participantId: string, startingBalance: number, dailyProfitCreditPercent = 4) {
+export async function refreshChallengeDays(client: PoolClient, participantId: string, startingBalance: number, dailyProfitCreditPercent = 3) {
   const { rows: [progress] } = await client.query(`
     WITH completed AS (
       SELECT (to_timestamp(t.open_timestamp / 1000.0) AT TIME ZONE 'UTC')::date AS day,
