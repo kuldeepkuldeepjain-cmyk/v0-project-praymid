@@ -769,7 +769,7 @@ export function TradingChart({
     }
   }, [candleData, volData, tf, mobilePresentation])
 
-  // ── Update EMA ──────���────────────────────────��───��────��──────────────────────
+  // ── Update EMA ──────���────────────────────────��───��────���──────────────────────
   useEffect(() => {
     if (!ema9Ref.current) return
     ema9Ref.current.setData(ema9d ? toLineData(ema9d) : [])
@@ -893,6 +893,12 @@ export function TradingChart({
     }))
   }
   const isLoading = candleData.length === 0
+  const latestCandle = candleData[candleData.length - 1]
+  const latestVolume = volData[volData.length - 1]?.value
+  const latestCandleChange = latestCandle ? latestCandle.close - latestCandle.open : 0
+  const latestCandleChangePercent = latestCandle?.open
+    ? (latestCandleChange / latestCandle.open) * 100
+    : 0
 
   // Sync alertMode to DOM so the subscribeClick handler can read it without stale closure
   useEffect(() => {
@@ -1058,6 +1064,42 @@ export function TradingChart({
           )}
         </>,
         actionsHost,
+      )}
+
+      {latestCandle && (
+        <div
+          className="grid shrink-0 grid-cols-3 gap-x-3 gap-y-2 border-b border-[#1b2b3d] bg-[#0a1421] px-3 py-2 sm:grid-cols-6"
+          role="group"
+          aria-label={`${safeSymbol} latest ${tf} candle details`}
+        >
+          <div className="min-w-0">
+            <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">Latest bar</p>
+            <p className="truncate font-mono text-[10px] font-bold text-slate-300">{tf} · {safeSymbol}</p>
+          </div>
+          {([
+            ["Open", latestCandle.open],
+            ["High", latestCandle.high],
+            ["Low", latestCandle.low],
+            ["Close", latestCandle.close],
+          ] as const).map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+              <p className="truncate font-mono text-[10px] font-bold text-slate-200">{fmtP(value)}</p>
+            </div>
+          ))}
+          <div className="min-w-0">
+            <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">Bar change</p>
+            <p className={`truncate font-mono text-[10px] font-bold ${latestCandleChange >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+              {latestCandleChange >= 0 ? "+" : ""}{fmtP(latestCandleChange)} ({latestCandleChangePercent >= 0 ? "+" : ""}{latestCandleChangePercent.toFixed(2)}%)
+            </p>
+          </div>
+          {latestVolume !== undefined && (
+            <div className="col-span-3 flex items-center justify-between border-t border-[#1b2b3d] pt-1.5 sm:col-span-6 sm:hidden">
+              <span className="text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">Bar volume</span>
+              <span className="font-mono text-[10px] font-bold text-slate-300">{latestVolume.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>
+            </div>
+          )}
+        </div>
       )}
 
       {/* ── Indicator Toolbar ───────────────────────────────────��───────────────── */}

@@ -346,6 +346,12 @@
   --activity-foreground: var(--market-watch-foreground);
   --activity-muted: var(--market-watch-muted);
   --activity-accent: var(--market-watch-accent);
+  --portfolio-background: var(--terminal-graphite-bg);
+  --portfolio-foreground: var(--terminal-graphite-text);
+  --portfolio-panel: var(--terminal-graphite-surface);
+  --portfolio-border: var(--terminal-graphite-border);
+  --portfolio-muted: var(--terminal-graphite-muted);
+  --portfolio-accent: var(--brand-primary);
 }
 
 .participant-profile-workspace,
