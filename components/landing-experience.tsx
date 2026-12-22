@@ -84,7 +84,7 @@ const faqs = [
   {
     question: "How much leverage is available?",
     answer:
-      "Challenge plans currently allow up to 20:1 leverage. Leverage for other account types depends on the instrument and the terms shown in your workspace; review those limits before trading.",
+      "Challenge plans currently allow up to 30:1 leverage. Leverage for other account types depends on the instrument and the terms shown in your workspace; review those limits before trading.",
   },
   {
     question: "Where can I review payout records?",
