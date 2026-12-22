@@ -1565,6 +1565,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     defaultOrderInstrumentRef.current = selectedPair.symbol
   }, [selectedPair?.symbol, selectedPair?.bid, selectedPair?.ask])
   const effectiveLeverage = Math.min(parseFloat(leverage) || 1, isChallengeAccount ? 30 : 100)
+  const maxLotSize = isChallengeAccount ? 1000 : 100
   const [sl, setSl]                   = useState("")
   const [tp, setTp]                   = useState("")
   const [trailingPips, setTrailingPips] = useState("")
@@ -2552,7 +2553,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   // Actual placement — called after user confirms
   const updateConfirmLotSize = (value: string) => {
   if (!tradeConfirm || !selectedPair) return
-  const nextLot = Math.min(100, Math.max(0.01, Number(value) || 0.01))
+  const nextLot = Math.min(maxLotSize, Math.max(0.01, Number(value) || 0.01))
   const margin = calcMargin(selectedPair.symbol, nextLot, tradeConfirm.price, tradeConfirm.leverage, isChallengeAccount || isFundedAccount ? pairs : undefined)
   const pipVal = pipValue(selectedPair.symbol, nextLot, tradeConfirm.price, isChallengeAccount ? pairs : undefined)
   const cs = contractSize(selectedPair.symbol)
@@ -3066,8 +3067,8 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
   const maxLoss = slPips * pipVal
   const maxGain = tpPips * pipVal
   const rrRatio = slPips > 0 ? (tpPips / slPips).toFixed(2) : null
-  const lotSizeError = !Number.isFinite(parsedLotSize) || parsedLotSize < 0.01 || parsedLotSize > 100
-    ? "Trade size must be between 0.01 and 100 lots."
+  const lotSizeError = !Number.isFinite(parsedLotSize) || parsedLotSize < 0.01 || parsedLotSize > maxLotSize
+    ? `Trade size must be between 0.01 and ${maxLotSize} lots.`
     : isFundedAccount && estimatedMargin < fundedMinimumTradeAmount
       ? `Funded accounts require at least ${fundedMinimumTradeLabel} in margin per trade.`
       : null
@@ -3130,7 +3131,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     const minimumLots = isFundedAccount ? minimumFundedLots : 0.01
     const currentLots = Number.isFinite(parsedLotSize) && parsedLotSize > 0 ? parsedLotSize : minimumLots
     const step = currentLots < 0.1 ? 0.01 : currentLots < 1 ? 0.1 : 0.5
-    const nextLots = Math.max(minimumLots, Math.min(100, currentLots + adjustment * step))
+    const nextLots = Math.max(minimumLots, Math.min(maxLotSize, currentLots + adjustment * step))
     setLotSize(nextLots.toFixed(2))
   }
 
@@ -3262,7 +3263,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     onCloseAll: () => { openTrades.forEach(t => closeTrade(t.id)) },
     onCancelPending: () => { setTradeConfirm(null); setModifyTarget(null) },
     onToggleCommand: () => setCommandPaletteOpen(v => !v),
-    onIncreaseLot: () => setLotSize(prev => { const n = parseFloat(prev) || 0.01; return String(Math.min(100, Math.round((n + 0.01) * 100) / 100)) }),
+    onIncreaseLot: () => setLotSize(prev => { const n = parseFloat(prev) || 0.01; return String(Math.min(maxLotSize, Math.round((n + 0.01) * 100) / 100)) }),
     onDecreaseLot: () => setLotSize(prev => { const n = parseFloat(prev) || 0.01; return String(Math.max(0.01, Math.round((n - 0.01) * 100) / 100)) }),
   })
 
@@ -4536,7 +4537,7 @@ setSelectedPair(p)
 		                    onBlur={() => {
 		                      if (isFundedAccount) setLotSize(Math.max(Number.parseFloat(lotSize) || 0.01, minimumFundedLots).toFixed(2))
 		                    }}
-		                    step="0.01" min={isFundedAccount ? minimumFundedLots : 0.01} max="100"
+		                    step="0.01" min={isFundedAccount ? minimumFundedLots : 0.01} max={maxLotSize}
 		                    aria-label="Trade size in lots"
 		                    aria-invalid={Boolean(lotSizeError)}
 		                    aria-describedby={lotSizeError ? "order-lot-size-help order-lot-size-error" : "order-lot-size-help"}
@@ -4550,7 +4551,7 @@ setSelectedPair(p)
 		                    </button>
 		                  </div>
 		                  <p id="order-lot-size-help" className="text-[10px] leading-relaxed text-slate-400">
-		                    {isFundedAccount ? `Minimum ${minimumFundedLots.toFixed(2)} lots targets at least ${fundedMinimumTradeLabel} in margin.` : "Choose a size from 0.01 to 100 lots."}
+		                    {isFundedAccount ? `Minimum ${minimumFundedLots.toFixed(2)} lots targets at least ${fundedMinimumTradeLabel} in margin.` : `Choose a size from 0.01 to ${maxLotSize} lots.`}
 		                  </p>
 		                  {lotSizeError && <p id="order-lot-size-error" className="text-[10px] font-semibold text-rose-300" role="alert">{lotSizeError}</p>}
 		                  <div className="terminal-order-size-dock flex items-stretch overflow-hidden rounded-lg border border-[#1a2640] bg-[#070a10]" role="group" aria-label="Quick trade sizes">
@@ -5439,7 +5440,7 @@ setSelectedPair(p)
                     id="confirm-lot-size"
                     type="number"
                     min="0.01"
-                    max="100"
+                    max={maxLotSize}
                     step="0.01"
                     value={tradeConfirm.lotSize}
                     onChange={(event) => updateConfirmLotSize(event.target.value)}

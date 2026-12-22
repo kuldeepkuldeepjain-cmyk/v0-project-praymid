@@ -218,9 +218,6 @@ export async function POST(req: NextRequest) {
     if ((action === "open" || action === "pending") && isChallengeAccount && (!challengePlan || Number(trade.leverage) > challengePlan.leverage)) {
       return NextResponse.json({ success: false, error: `Challenge leverage is capped at ${challengePlan?.leverage ?? 30}:1.` }, { status: 400 })
     }
-    if ((action === "open" || action === "pending") && isChallengeAccount && (Number(trade.lotSize) < 0.01 || Number(trade.lotSize) > 100)) {
-      return NextResponse.json({ success: false, error: "Challenge lot size must be between 0.01 and 100 lots." }, { status: 400 })
-    }
     if ((action === "open" || action === "pending") && participant?.account_type === "funded") {
       if (!Number.isFinite(trade.lotSize) || trade.lotSize < 0.01) {
         return NextResponse.json({ success: false, error: "Funded accounts require a minimum lot size of 0.01" }, { status: 400 })
@@ -352,10 +349,12 @@ export async function POST(req: NextRequest) {
           if (currentPositions.rows.length >= accountChallengePlan.maximumOpenPositions) {
             throw Object.assign(new Error(`Challenge accounts allow at most ${accountChallengePlan.maximumOpenPositions} open trades.`), { status: 400 })
           }
-          const stopRisk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), executionPrice, Number(trade.sl), challengeRates)
-          const maximumRisk = accountChallengePlan.startingBalance * accountChallengePlan.maximumRiskPerTradePercent / 100
-          if (stopRisk === null || stopRisk > maximumRisk) {
-            throw Object.assign(new Error(`Challenge risk is capped at ${accountChallengePlan.maximumRiskPerTradePercent}% of starting balance per trade.`), { status: 400 })
+          if (trade.sl !== null && trade.sl !== undefined) {
+            const stopRisk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), executionPrice, Number(trade.sl), challengeRates)
+            const maximumRisk = accountChallengePlan.startingBalance * accountChallengePlan.maximumRiskPerTradePercent / 100
+            if (stopRisk === null || stopRisk > maximumRisk) {
+              throw Object.assign(new Error(`Challenge risk is capped at ${accountChallengePlan.maximumRiskPerTradePercent}% of starting balance per trade.`), { status: 400 })
+            }
           }
           const currentPnl = getChallengeOpenPositionPnl(currentPositions.rows, challengeRates)
           if (!currentPnl.complete) throw Object.assign(new Error("Current market quotes are unavailable for your open Challenge positions."), { status: 503 })
@@ -1258,10 +1257,6 @@ export async function PATCH(req: NextRequest) {
             return NextResponse.json({ success: false, error: "Challenge trading is not active." }, { status: 403 })
           }
           const challengePlan = getChallengePlan(participant.challenge_plan_key)
-          if (Number(pending.lot_size) < 0.01 || Number(pending.lot_size) > 100) {
-            await client.query("ROLLBACK")
-            return NextResponse.json({ success: false, error: "Challenge lot size must be between 0.01 and 100 lots." }, { status: 400 })
-          }
           if (!challengePlan || Number(pending.leverage) > challengePlan.leverage) {
             await client.query("ROLLBACK")
             return NextResponse.json({ success: false, error: "Challenge leverage limit exceeded." }, { status: 400 })
