@@ -65,6 +65,7 @@ export function PortfolioActivityView({
   const [selectedTrade, setSelectedTrade] = useState<ClosedTrade | OpenTrade | PendingOrder | null>(null)
   const formatCurrency = (amount: number) =>
     `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const marginUtilization = equity > 0 ? (totalMargin / equity) * 100 : 0
 
   return (
     <main className="portfolio-page mx-auto flex w-full max-w-3xl flex-col gap-3 p-3 pb-6 text-slate-100">
@@ -89,20 +90,40 @@ export function PortfolioActivityView({
           <h2 id="wallet-overview-heading" className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-300">Wallet overview</h2>
           <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-cyan-300">USD</span>
         </div>
-        <dl className="portfolio-wallet-metrics grid grid-cols-3 divide-x divide-[#1b2b3d] px-1 py-3">
-          <div className="min-w-0 px-2">
+        <dl className="portfolio-wallet-metrics grid grid-cols-2 gap-2 px-3 py-3 sm:grid-cols-4">
+          <div className="min-w-0 rounded-lg border border-[#1b2b3d] bg-[#081321] px-2.5 py-2">
             <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-500">Balance</dt>
             <dd className="mt-1 truncate font-mono text-xs font-black text-slate-100">{formatCurrency(walletBalance)}</dd>
           </div>
-          <div className="min-w-0 px-2">
+          <div className="min-w-0 rounded-lg border border-[#1b2b3d] bg-[#081321] px-2.5 py-2">
             <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-500">Equity</dt>
             <dd className="mt-1 truncate font-mono text-xs font-black text-slate-100">{formatCurrency(equity)}</dd>
           </div>
-          <div className="min-w-0 px-2">
+          <div className="min-w-0 rounded-lg border border-[#1b2b3d] bg-[#081321] px-2.5 py-2">
+            <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-500">Used margin</dt>
+            <dd className="mt-1 truncate font-mono text-xs font-black text-slate-100">{formatCurrency(totalMargin)}</dd>
+          </div>
+          <div className="min-w-0 rounded-lg border border-[#1b2b3d] bg-[#081321] px-2.5 py-2">
             <dt className="truncate text-[9px] font-bold uppercase tracking-wider text-slate-500">Free margin</dt>
             <dd className={`mt-1 truncate font-mono text-xs font-black ${freeMargin >= 0 ? "text-cyan-200" : "text-rose-300"}`}>{formatCurrency(freeMargin)}</dd>
           </div>
         </dl>
+        <div className="px-3 pb-3">
+          <div className="mb-1.5 flex items-center justify-between gap-3 text-[9px]">
+            <span className="font-bold uppercase tracking-wider text-slate-500">Margin utilization</span>
+            <span className="font-mono font-bold text-slate-300">{marginUtilization.toFixed(1)}%</span>
+          </div>
+          <div
+            role="img"
+            aria-label={`Margin utilization ${marginUtilization.toFixed(1)} percent`}
+            className="h-1.5 overflow-hidden rounded-full bg-[#1b2b3d]"
+          >
+            <div
+              className={`h-full rounded-full transition-[width] ${marginUtilization >= 80 ? "bg-amber-400" : "bg-[var(--brand-primary)]"}`}
+              style={{ width: `${Math.min(100, Math.max(0, marginUtilization))}%` }}
+            />
+          </div>
+        </div>
       </section>
 
       <section className="overflow-hidden rounded-xl border border-[#22364d] bg-[#081321] shadow-lg shadow-black/20" aria-labelledby="portfolio-positions-heading">
@@ -126,7 +147,10 @@ export function PortfolioActivityView({
                   <div className="min-w-0">
                     <p className="truncate text-xs font-black">{trade.pair}</p>
                     <p className="truncate font-mono text-[10px] text-slate-500">
-                      {trade.lotSize.toFixed(2)} lots · {formatPrice(trade.openPrice, trade.pair)}
+                      {trade.lotSize.toFixed(2)} lots · Entry {formatPrice(trade.openPrice, trade.pair)}
+                    </p>
+                    <p className="truncate font-mono text-[9px] text-slate-600">
+                      SL {trade.sl != null ? formatPrice(trade.sl, trade.pair) : "—"} · TP {trade.tp != null ? formatPrice(trade.tp, trade.pair) : "—"}
                     </p>
                   </div>
                 </div>
