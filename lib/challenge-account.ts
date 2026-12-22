@@ -21,9 +21,9 @@ export interface ChallengePlan {
 }
 
 export const DEFAULT_CHALLENGE_PLANS: ChallengePlan[] = [
-  { key: "challenge_5k", name: "Challenge 5K", fee: 12.5, originalFee: 25, discountPercent: 50, startingBalance: 5_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
-  { key: "challenge_10k", name: "Challenge 10K", fee: 89, startingBalance: 10_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
-  { key: "challenge_25k", name: "Challenge 25K", fee: 179, startingBalance: 25_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 20 },
+  { key: "challenge_5k", name: "Challenge 5K", fee: 12.5, originalFee: 25, discountPercent: 50, startingBalance: 5_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 30 },
+  { key: "challenge_10k", name: "Challenge 10K", fee: 89, startingBalance: 10_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 30 },
+  { key: "challenge_25k", name: "Challenge 25K", fee: 179, startingBalance: 25_000, profitTargetPercent: 8, dailyLossLimitPercent: 4, maxDrawdownPercent: 8, minimumTradingDays: 5, maximumTradingDays: 5, dailyProfitCreditPercent: 3, maximumRiskPerTradePercent: 1, maximumOpenPositions: 3, leverage: 30 },
 ]
 
 const challengeFeeFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 })
