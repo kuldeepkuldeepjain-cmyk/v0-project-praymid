@@ -256,13 +256,12 @@ export async function POST(req: NextRequest) {
     if (isChallengeAccount && (action === "open" || action === "pending")) {
       const entryPrice = action === "open" ? challengeExecutionPrice : Number(trade.targetPrice)
       const stopLoss = trade.sl === null || trade.sl === undefined ? null : Number(trade.sl)
-      if (stopLoss === null) {
-        return NextResponse.json({ success: false, error: "Challenge trades require a stop loss." }, { status: 400 })
-      }
-      const risk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), Number(entryPrice), stopLoss, challengeRates)
-      const maxRisk = challengePlan!.startingBalance * challengePlan!.maximumRiskPerTradePercent / 100
-      if (risk === null || risk > maxRisk) {
-        return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan!.maximumRiskPerTradePercent}% of starting balance per trade ($${maxRisk.toFixed(2)}).` }, { status: 400 })
+      if (stopLoss !== null) {
+        const risk = calculateChallengeStopRisk(trade.pair, trade.direction, Number(trade.lotSize), Number(entryPrice), stopLoss, challengeRates)
+        const maxRisk = challengePlan!.startingBalance * challengePlan!.maximumRiskPerTradePercent / 100
+        if (risk === null || risk > maxRisk) {
+          return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan!.maximumRiskPerTradePercent}% of starting balance per trade ($${maxRisk.toFixed(2)}).` }, { status: 400 })
+        }
       }
     }
     const riskCheckedTrade = action === "open" && challengeExecutionPrice !== null
@@ -1192,10 +1191,11 @@ export async function PATCH(req: NextRequest) {
     const plan = getChallengePlan(accountRuleResult.rows[0]?.challenge_plan_key)
     const liveRates = await getLiveChallengeRates(req.nextUrl.origin)
     if (!plan || !liveRates) return NextResponse.json({ success: false, error: "Current Challenge rules or market quotes are unavailable." }, { status: 503 })
-    if (sl === null || sl === undefined) return NextResponse.json({ success: false, error: "Challenge trades must keep a stop loss." }, { status: 400 })
-    const risk = calculateChallengeStopRisk(current.rows[0].pair, direction, Number(current.rows[0].lot_size), entry, Number(sl), liveRates)
-    if (risk === null || risk > plan.startingBalance * plan.maximumRiskPerTradePercent / 100) {
-      return NextResponse.json({ success: false, error: `Challenge risk is capped at ${plan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+    if (sl !== null && sl !== undefined) {
+      const risk = calculateChallengeStopRisk(current.rows[0].pair, direction, Number(current.rows[0].lot_size), entry, Number(sl), liveRates)
+      if (risk === null || risk > plan.startingBalance * plan.maximumRiskPerTradePercent / 100) {
+        return NextResponse.json({ success: false, error: `Challenge risk is capped at ${plan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+      }
     }
   }
   const result = await db.query(
@@ -1279,11 +1279,13 @@ export async function PATCH(req: NextRequest) {
             await client.query("ROLLBACK")
             return NextResponse.json({ success: false, error: "Stop loss or take profit is invalid at the verified fill price." }, { status: 400 })
           }
-          const stopRisk = calculateChallengeStopRisk(pending.pair, pending.direction, Number(pending.lot_size), executionPrice, Number(pending.sl), rates)
-          const maximumRisk = challengePlan.startingBalance * challengePlan.maximumRiskPerTradePercent / 100
-          if (stopRisk === null || stopRisk > maximumRisk) {
-            await client.query("ROLLBACK")
-            return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+          if (pending.sl !== null && pending.sl !== undefined) {
+            const stopRisk = calculateChallengeStopRisk(pending.pair, pending.direction, Number(pending.lot_size), executionPrice, Number(pending.sl), rates)
+            const maximumRisk = challengePlan.startingBalance * challengePlan.maximumRiskPerTradePercent / 100
+            if (stopRisk === null || stopRisk > maximumRisk) {
+              await client.query("ROLLBACK")
+              return NextResponse.json({ success: false, error: `Challenge risk is capped at ${challengePlan.maximumRiskPerTradePercent}% of starting balance per trade.` }, { status: 400 })
+            }
           }
           const margin = calculateChallengeMargin(pending.pair, Number(pending.lot_size), executionPrice, Number(pending.leverage), rates)
           if (margin <= 0) throw Object.assign(new Error("A current currency conversion quote is unavailable."), { status: 503 })

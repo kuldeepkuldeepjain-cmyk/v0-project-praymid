@@ -2521,11 +2521,6 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
     const slNum = sl.trim() ? Number.parseFloat(sl) : null
     const tpNum = tp.trim() ? Number.parseFloat(tp) : null
     const trailN = fundedTrailingStopsDisabled ? null : trailingPips.trim() ? Number.parseFloat(trailingPips) : null
-    if (isChallengeAccount && slNum === null) {
-      showToast("error", "Challenge trades require a stop loss.")
-      setShowRiskControls(true)
-      return
-    }
     if ((slNum !== null && (!Number.isFinite(slNum) || slNum <= 0)) || (tpNum !== null && (!Number.isFinite(tpNum) || tpNum <= 0)) || (trailN !== null && (!Number.isFinite(trailN) || trailN < 0))) {
       showToast("error", "Use valid numbers for Stop Loss, Take Profit, and Trailing Stop")
       return
@@ -3093,7 +3088,7 @@ function TradingAiCoach({ pair, openTrades, walletBalance, onOpenRisk }: { pair:
           : (direction === "BUY" ? "A buy stop must be above the current ask." : "A sell stop must be below the current bid.")
         : null
   const stopLossError = sl.trim() === ""
-    ? isChallengeAccount ? "Challenge orders require a stop loss." : null
+    ? null
     : slVal === null || !Number.isFinite(slVal) || slVal <= 0
       ? "Enter a valid stop price above zero."
       : direction === "BUY" && slVal >= entryPrice
@@ -4597,16 +4592,16 @@ setSelectedPair(p)
                     <div>
                       <p className="text-[12px] font-bold text-slate-100">Risk protection</p>
                       <p className="mt-0.5 text-[10px] leading-relaxed text-slate-400">
-                        {isChallengeAccount ? "A stop loss is required for Challenge orders; prices are checked against entry." : "Optional exits, checked against your entry price."}
+                        {isChallengeAccount ? "Stop loss and take profit are optional; any prices you set are checked against entry." : "Optional exits, checked against your entry price."}
                       </p>
                     </div>
-                    <span className="rounded-md border border-[#243752] bg-[#0d1726] px-2 py-1 text-[10px] font-semibold text-slate-300">{isChallengeAccount ? "Stop required" : "Optional"}</span>
+                    <span className="rounded-md border border-[#243752] bg-[#0d1726] px-2 py-1 text-[10px] font-semibold text-slate-300">Optional</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="min-w-0">
                       <label htmlFor="order-stop-loss" className="mb-1.5 flex min-h-5 items-center justify-between gap-1 text-[10px] font-bold text-rose-300">
-                        <span className="flex items-center gap-1"><ShieldAlert className="size-3.5" /> Stop loss{isChallengeAccount ? " (required)" : ""}</span>
+                        <span className="flex items-center gap-1"><ShieldAlert className="size-3.5" /> Stop loss</span>
                         {slVal !== null && Number.isFinite(slVal) && !stopLossError && <span className="truncate text-[9px] font-semibold text-slate-400">{slPips.toFixed(1)}p · −${maxLoss.toFixed(2)}</span>}
                       </label>
                       <input id="order-stop-loss" type="number" min="0" step={Math.pow(10, -decimals(selectedPair.symbol))} value={sl} onChange={e => setSl(e.target.value)}
@@ -4685,7 +4680,7 @@ setSelectedPair(p)
                       <div className="grid grid-cols-4 gap-1.5">
                         {[{ label: "Scalp", slPips: 8, tpPips: 12 }, { label: "1:2", slPips: 15, tpPips: 30 }, { label: "1:3", slPips: 20, tpPips: 60 }, { label: "Clear", slPips: 0, tpPips: 0 }].map(preset => (
                           <button key={preset.label} type="button" onClick={() => {
-                            if (preset.slPips === 0) { if (!isChallengeAccount) setSl(""); setTp(""); return }
+                            if (preset.slPips === 0) { setSl(""); setTp(""); return }
                             const point = entryPrice
                             const unit = pip(selectedPair.symbol)
                             const stop = direction === "BUY" ? point - preset.slPips * unit : point + preset.slPips * unit
